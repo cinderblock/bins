@@ -61,6 +61,7 @@ import { setBinLocation } from "~/lib/actions";
 import { forgetAdmin, useAdminPassword } from "~/lib/admin";
 import { type AskKind, useAssistant } from "~/lib/ai";
 import { apiJson } from "~/lib/api";
+import { useBoxMaker } from "~/lib/boxMaking";
 import { boxPath, boxTitle } from "~/lib/boxRef";
 import { useBoxSizes } from "~/lib/boxSizes";
 import { db } from "~/lib/db";
@@ -166,6 +167,8 @@ export default function Bins() {
   // loading, null when locked, the password string once unlocked here.
   const remembered = useAdminPassword();
   const unlocked = typeof remembered === "string";
+  // Admins, plus every member while an admin has opened box making up.
+  const canMakeBoxes = !!useBoxMaker();
   const adminPassword = remembered ?? "";
   const serverDown = useServerDown();
   const [unlockOpen, setUnlockOpen] = useState(false);
@@ -277,8 +280,8 @@ export default function Bins() {
   /**
    * Start a new box. Nothing is allocated yet: /new opens the label studio
    * and the box comes into existence at the first save, drawing or print,
-   * so an abandoned "New box" tap burns no id. Admin-gated, matching
-   * /api/admin/bins/allocate.
+   * so an abandoned "New box" tap burns no id. Gated like
+   * /api/admin/bins/allocate: admin, or anyone while box making is open.
    */
   function createBox() {
     navigate("/new");
@@ -369,8 +372,9 @@ export default function Bins() {
               a new box" is the everyday act, not batch-allocating a sticker
               sheet. Mints ONE id and goes straight to it so you can name it
               and shoot its contents while it's still open in front of you.
-              Admin-gated, matching /api/admin/bins/allocate. */}
-          {unlocked && !selecting && (
+              Gated like /api/admin/bins/allocate: admin, or anyone while
+              an admin has opened box making up. */}
+          {canMakeBoxes && !selecting && (
             <Button
               size="sm"
               radius="xl"

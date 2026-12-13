@@ -36,6 +36,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { AdminUnlock } from "~/components/AdminUnlock";
+import {
+  type BoxMakingConfig,
+  BoxMakingSwitch,
+} from "~/components/BoxMakingSwitch";
 import { BoxSizeManager } from "~/components/BoxSizeManager";
 import { CardGrid, CardGridWide } from "~/components/CardGrid";
 import { ErrorLog } from "~/components/ErrorLog";
@@ -52,7 +56,7 @@ import { rememberAccessCode } from "~/lib/invite";
 import { syncNow } from "~/lib/sync";
 import { WIDE_MAXW } from "~/lib/ui";
 
-type Config = {
+type Config = BoxMakingConfig & {
   name: string;
   landingTitle: string | null;
   landingSubtitle: string | null;
@@ -385,6 +389,15 @@ export default function Admin() {
             {/* Passkeys: the way to never type the password on a phone. Also
               at /admin/passkey, the URL to open on a new device. */}
             <PasskeyManager adminPassword={password} />
+
+            {/* Helpers on site: let them make boxes without the password. */}
+            {config && (
+              <BoxMakingSwitch
+                adminPassword={password}
+                config={config}
+                onSaved={(next) => setConfig({ ...config, ...next })}
+              />
+            )}
 
             {config && (
               <Paper p="md" radius="lg" withBorder>

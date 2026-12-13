@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db/client.server";
 import { normalizeSecretCode, secretCodeSchema } from "../shared/ops";
+import { boxMakingView } from "./boxMaking";
 import { isOpenAccess, openJoinAllowed } from "./config";
 import { type Ctx, error, json, sha256Hex } from "./context";
 
@@ -220,6 +221,9 @@ export async function handleMe(req: Request, ctx: Ctx): Promise<Response> {
       deviceId: ctx.deviceId,
       displayName: ctx.displayName,
       group: { id: ctx.groupId, name: group?.name ?? "" },
+      // Whether this member may make a new box right now (an admin opened
+      // it up); admins can regardless. See api/boxMaking.ts.
+      boxMaking: group ? boxMakingView(group) : { open: false, until: null },
     });
   }
   // PATCH — rename this device's author label.

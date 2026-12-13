@@ -10,22 +10,23 @@ import { Box, Center, Text } from "@mantine/core";
 import { useDocumentTitle } from "@mantine/hooks";
 import { useNavigate } from "react-router";
 import { LabelStudio } from "~/components/LabelStudio";
-import { useAdminPassword } from "~/lib/admin";
+import { useBoxMaker } from "~/lib/boxMaking";
 import { boxPath, useBoxNumbersInternal } from "~/lib/boxRef";
 import { PAGE_MAXW } from "~/lib/ui";
 
 export default function NewBox() {
   useDocumentTitle("New box · bins");
   const navigate = useNavigate();
-  const adminPassword = useAdminPassword();
+  const maker = useBoxMaker();
   const numbersInternal = useBoxNumbersInternal();
 
-  if (adminPassword === undefined) return null;
-  if (adminPassword === null) {
+  if (maker === undefined) return null;
+  if (maker === null) {
     return (
       <Center h="100dvh" p="md">
         <Text c="dimmed" ta="center">
-          Making a box needs admin unlocked — unlock it from the box list.
+          Making a box needs admin unlocked, or an admin who has opened box
+          making to everyone.
         </Text>
       </Center>
     );
@@ -42,7 +43,8 @@ export default function NewBox() {
       <LabelStudio
         bin={null}
         mode="new"
-        adminPassword={adminPassword}
+        adminPassword={maker.credential}
+        admin={maker.admin}
         onDone={(box) =>
           navigate(box ? boxPath(box, numbersInternal) : "/bins", {
             replace: true,

@@ -90,6 +90,10 @@ dead zones (storage units, remote sites), merging back to the server later.
   already-verified admin password via router nav state) or by direct load
   (prompts for it, like `/admin`). Allocation moved from the member endpoint
   `/api/bins/allocate` to `/api/admin/bins/allocate` behind `requireAdmin`.
+- **Box making can be opened to every member (user request 2026-12-13)**:
+  Admin → "Who can make boxes" = Admins only / Everyone today / Everyone.
+  Covers the studio's endpoints only (allocate count 1, label preview/print,
+  art); sticker sheets stay admin-only. See `plans/open-box-making.md`.
 - **Invite links (user decision 2026-07-06)**: Settings has an "Invite a
   device" section that produces a copyable `{origin}/join#<code>` link; `/join`
   reads the access code from the URL fragment (never sent to the server, like

@@ -1492,6 +1492,83 @@ describe("api", () => {
     const dead = await call("GET", "/api/v1/bins", { token: writeToken });
     expect(dead.status).toBe(401);
   });
+
+  test("an admin can open box making to every member, for a while or until turned off", async () => {
+    const setBoxMaking = (
+      boxMaking: "admins" | "everyone",
+      boxMakingUntil: number | null,
+    ) =>
+      call("POST", "/api/admin/group", {
+        token: tokenA,
+        body: { adminPassword: "admin-pw", boxMaking, boxMakingUntil },
+      });
+    const me = async () =>
+      (
+        (await (
+          await call("GET", "/api/auth/me", { token: tokenB })
+        ).json()) as {
+          boxMaking: { open: boolean; until: number | null };
+        }
+      ).boxMaking;
+    const makeOne = () =>
+      call("POST", "/api/admin/bins/allocate", {
+        token: tokenB,
+        body: { adminPassword: "", count: 1 },
+      });
+
+    // Closed by default: a member gets the admin gate's answer, unchanged.
+    expect(await me()).toEqual({ open: false, until: null });
+    expect((await makeOne()).status).toBe(400);
+
+    // Open until a time: one box at a time, plus its label and art.
+    const until = Date.now() + 60 * 60 * 1000;
+    expect((await setBoxMaking("everyone", until)).status).toBe(200);
+    expect(await me()).toEqual({ open: true, until });
+    const made = await makeOne();
+    expect(made.status).toBe(200);
+    const [box] = ((await made.json()) as { bins: { id: number }[] }).bins;
+    expect(box).toBeDefined();
+    const preview = await call("POST", "/api/admin/bins/label/preview", {
+      token: tokenB,
+      body: { adminPassword: "", binId: box?.id },
+    });
+    expect(preview.status).not.toBe(400);
+    expect(preview.status).not.toBe(403);
+    expect(
+      (await call("POST", "/api/admin/art/status", { token: tokenB, body: {} }))
+        .status,
+    ).toBe(200);
+
+    // Sticker sheets and everything else stay admin-only.
+    const sheet = await call("POST", "/api/admin/bins/allocate", {
+      token: tokenB,
+      body: { adminPassword: "", count: 5 },
+    });
+    expect(sheet.status).toBe(403);
+    const config = await call("POST", "/api/admin/group", {
+      token: tokenB,
+      body: { adminPassword: "", boxMaking: "everyone", boxMakingUntil: null },
+    });
+    expect(config.status).toBe(400);
+    const retire = await call("POST", "/api/admin/bins/retire", {
+      token: tokenB,
+      body: { adminPassword: "", binId: box?.id },
+    });
+    expect(retire.status).toBe(400);
+
+    // A lapsed window is closed again, with no clean-up needed.
+    await setBoxMaking("everyone", Date.now() - 1);
+    expect(await me()).toEqual({ open: false, until: null });
+    expect((await makeOne()).status).toBe(400);
+
+    // Until turned off, then turned off.
+    await setBoxMaking("everyone", null);
+    expect(await me()).toEqual({ open: true, until: null });
+    expect((await makeOne()).status).toBe(200);
+    await setBoxMaking("admins", null);
+    expect(await me()).toEqual({ open: false, until: null });
+    expect((await makeOne()).status).toBe(400);
+  });
 });
 
 /**

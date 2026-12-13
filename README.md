@@ -61,7 +61,9 @@ where.
   password) that also joins them as the first member. A password-gated admin
   page handles branding edits, importing pre-printed stickers (`id,code`
   lines), and device revocation.
-- **Label-first box setup**: for an admin, a new box opens on a label
+- **Label-first box setup**: for an admin (or any member, while an admin
+  has opened box making to everyone — for today or until turned off), a
+  new box opens on a label
   studio — title, subtext, a generated black-and-white line drawing (guided
   by a sentence and up to five reference pictures, with a Lite/Flash/Pro
   model choice and the cost shown), a free live preview, size, categories,

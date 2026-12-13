@@ -27,6 +27,7 @@ import {
   handleArtStatus,
 } from "./art";
 import { normalizeAccessCode } from "./auth";
+import { boxMakingOpen } from "./boxMaking";
 import { BUILD_SHA } from "./build";
 import { publicOrigin } from "./config";
 import {
@@ -67,6 +68,10 @@ const patchSchema = withPassword.extend({
   newAdminPassword: z.string().min(4).max(200).optional(),
   /** How this group sorts things; empty string clears it (stored as null). */
   sortingNotes: z.string().max(4000).optional(),
+  /** Who may make boxes; see group.boxMaking. */
+  boxMaking: z.enum(["admins", "everyone"]).optional(),
+  /** Epoch ms when "everyone" lapses; null = until turned off. */
+  boxMakingUntil: z.number().int().positive().nullable().optional(),
 });
 
 const importSchema = withPassword.extend({
@@ -178,6 +183,40 @@ export async function requireAdmin(
   return group;
 }
 
+/**
+ * The endpoints that making ONE new box needs — what the label studio at
+ * /new calls. They keep their /api/admin paths (no skew for cached clients)
+ * but admit any member while the group's box making is open.
+ */
+const BOX_MAKER_PATHS = new Set([
+  "/api/admin/bins/allocate",
+  "/api/admin/bins/label",
+  "/api/admin/bins/label/preview",
+  "/api/admin/bins/art",
+  "/api/admin/bins/art/history",
+  "/api/admin/bins/art/remove",
+  "/api/admin/bins/art/cut",
+  "/api/admin/art/status",
+]);
+
+/**
+ * Admin, or any member while box making is open. Returns whether the caller
+ * proved admin, because sticker-sheet allocation (count > 1) stays admin-only.
+ */
+async function requireBoxMaker(
+  ctx: Ctx,
+  body: unknown,
+): Promise<{ group: GroupRow; admin: boolean } | Response> {
+  const asAdmin = await requireAdmin(ctx, body);
+  if (!(asAdmin instanceof Response)) return { group: asAdmin, admin: true };
+  const group = await db.query.group.findFirst({
+    where: eq(schema.group.id, ctx.groupId),
+  });
+  if (group && boxMakingOpen(group)) return { group, admin: false };
+  // Closed: exactly the admin gate's answer, as before the switch existed.
+  return asAdmin;
+}
+
 function configOf(group: GroupRow) {
   return {
     name: group.name,
@@ -189,6 +228,10 @@ function configOf(group: GroupRow) {
     // Feeds the AI assistant's prompt (api/ai/ask.ts) — the one thing it
     // cannot infer from the label and location vocabularies.
     sortingNotes: group.sortingNotes,
+    // The raw setting, so the admin form shows a lapsed "everyone until X"
+    // as lapsed rather than pretending it was never set.
+    boxMaking: group.boxMaking,
+    boxMakingUntil: group.boxMakingUntil?.getTime() ?? null,
   };
 }
 
@@ -344,12 +387,76 @@ async function authorSuggestionResolution(
   });
 }
 
+/**
+ * The box-making endpoints (BOX_MAKER_PATHS), already authorized as admin or
+ * as a member of a group whose box making is open.
+ */
+async function handleBoxMaking(
+  req: Request,
+  ctx: Ctx,
+  path: string,
+  body: unknown,
+  admin: boolean,
+): Promise<Response> {
+  if (
+    path === "/api/admin/bins/label" ||
+    path === "/api/admin/bins/label/preview"
+  ) {
+    const parsed = labelSchema.safeParse(body);
+    if (!parsed.success) return error(400, "invalid label request");
+    // The QR origin comes from config, not the request — see publicOrigin.
+    const origin = publicOrigin(new URL(req.url).origin);
+    return path.endsWith("/preview")
+      ? handleLabelPreview(ctx, parsed.data, origin)
+      : handleLabelPrint(ctx, parsed.data, origin);
+  }
+
+  if (path === "/api/admin/bins/art") {
+    const parsed = artRequestSchema.safeParse(body);
+    if (!parsed.success) return error(400, "invalid art request");
+    return handleArt(ctx, parsed.data);
+  }
+  if (path === "/api/admin/bins/art/history") {
+    const parsed = artHistorySchema.safeParse(body);
+    if (!parsed.success) return error(400, "invalid history request");
+    return handleArtHistory(ctx, parsed.data);
+  }
+  if (path === "/api/admin/bins/art/remove") {
+    const parsed = artRemoveSchema.safeParse(body);
+    if (!parsed.success) return error(400, "invalid remove request");
+    return handleArtRemove(ctx, parsed.data);
+  }
+  if (path === "/api/admin/bins/art/cut") {
+    const parsed = artCutSchema.safeParse(body);
+    if (!parsed.success) return error(400, "invalid darkness request");
+    return handleArtCut(ctx, parsed.data);
+  }
+  if (path === "/api/admin/art/status") return handleArtStatus();
+
+  if (path === "/api/admin/bins/allocate") {
+    const parsed = allocateSchema.safeParse(body);
+    if (!parsed.success) return error(400, "invalid allocate request");
+    // A sticker sheet is provisioning, not making a box: admin-only.
+    if (!admin && parsed.data.count !== 1)
+      return error(403, "allocating more than one box needs admin");
+    const bins = await allocateBins(ctx, parsed.data.count);
+    return json({ bins });
+  }
+
+  return error(404, "no such admin endpoint");
+}
+
 export async function handleAdmin(
   req: Request,
   ctx: Ctx,
   path: string,
 ): Promise<Response> {
   const body: unknown = await req.json().catch(() => null);
+  if (BOX_MAKER_PATHS.has(path)) {
+    const maker = await requireBoxMaker(ctx, body);
+    if (maker instanceof Response) return maker;
+    return handleBoxMaking(req, ctx, path, body, maker.admin);
+  }
   const group = await requireAdmin(ctx, body);
   if (group instanceof Response) return group;
 
@@ -386,6 +493,10 @@ export async function handleAdmin(
       updates.adminPasswordHash = sha256Hex(p.newAdminPassword);
     if (p.sortingNotes !== undefined)
       updates.sortingNotes = p.sortingNotes.trim() || null;
+    if (p.boxMaking !== undefined) updates.boxMaking = p.boxMaking;
+    if (p.boxMakingUntil !== undefined)
+      updates.boxMakingUntil =
+        p.boxMakingUntil === null ? null : new Date(p.boxMakingUntil);
     if (Object.keys(updates).length > 0) {
       await db
         .update(schema.group)
@@ -394,41 +505,6 @@ export async function handleAdmin(
     }
     return json({ config: configOf({ ...group, ...updates }) });
   }
-
-  if (
-    path === "/api/admin/bins/label" ||
-    path === "/api/admin/bins/label/preview"
-  ) {
-    const parsed = labelSchema.safeParse(body);
-    if (!parsed.success) return error(400, "invalid label request");
-    // The QR origin comes from config, not the request — see publicOrigin.
-    const origin = publicOrigin(new URL(req.url).origin);
-    return path.endsWith("/preview")
-      ? handleLabelPreview(ctx, parsed.data, origin)
-      : handleLabelPrint(ctx, parsed.data, origin);
-  }
-
-  if (path === "/api/admin/bins/art") {
-    const parsed = artRequestSchema.safeParse(body);
-    if (!parsed.success) return error(400, "invalid art request");
-    return handleArt(ctx, parsed.data);
-  }
-  if (path === "/api/admin/bins/art/history") {
-    const parsed = artHistorySchema.safeParse(body);
-    if (!parsed.success) return error(400, "invalid history request");
-    return handleArtHistory(ctx, parsed.data);
-  }
-  if (path === "/api/admin/bins/art/remove") {
-    const parsed = artRemoveSchema.safeParse(body);
-    if (!parsed.success) return error(400, "invalid remove request");
-    return handleArtRemove(ctx, parsed.data);
-  }
-  if (path === "/api/admin/bins/art/cut") {
-    const parsed = artCutSchema.safeParse(body);
-    if (!parsed.success) return error(400, "invalid darkness request");
-    return handleArtCut(ctx, parsed.data);
-  }
-  if (path === "/api/admin/art/status") return handleArtStatus();
 
   // Describing photos spends money per photo, so the admin surface shows the
   // backlog and the estimated bill before anything is spent, and the run is
@@ -442,13 +518,6 @@ export async function handleAdmin(
     } catch (err) {
       return aiErrorResponse(err);
     }
-  }
-
-  if (path === "/api/admin/bins/allocate") {
-    const parsed = allocateSchema.safeParse(body);
-    if (!parsed.success) return error(400, "invalid allocate request");
-    const bins = await allocateBins(ctx, parsed.data.count);
-    return json({ bins });
   }
 
   if (

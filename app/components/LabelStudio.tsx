@@ -144,12 +144,20 @@ export function LabelStudio({
   bin,
   mode,
   adminPassword,
+  admin = true,
   onDone,
 }: {
   /** The box, or null for a box that will be allocated on first need. */
   bin: BinState | null;
   mode: "new" | "edit";
+  /**
+   * Sent with every studio request. "" for a member making a box while the
+   * group has box making open (lib/boxMaking.ts) — the server admits them on
+   * that switch instead.
+   */
   adminPassword: string;
+  /** False for such a member: admin-only extras (new sizes) stay hidden. */
+  admin?: boolean;
   /** Called with the box (allocated by then, unless nothing was ever saved). */
   onDone: (box: BoxRef | null) => void;
 }) {
@@ -1035,7 +1043,7 @@ export function LabelStudio({
         sizes={sizes}
         value={sizeId}
         onChange={setSizeId}
-        adminPassword={adminPassword}
+        adminPassword={admin ? adminPassword : null}
       />
       <div>
         <Text size="sm" fw={500} mb={4}>

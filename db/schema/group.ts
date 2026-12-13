@@ -50,6 +50,20 @@ export const group = sqliteTable("group", {
    * without conventions, which is a worse answer rather than a broken one.
    */
   sortingNotes: text("sorting_notes"),
+  /**
+   * Who may make a new box (allocate one id, print its label, draw its art):
+   * "admins", or "everyone" in the group. An operator opens it up for a day
+   * of helpers without handing out the admin password; sticker sheets and
+   * every other admin action stay admin-only either way.
+   */
+  boxMaking: text("box_making", { enum: ["admins", "everyone"] })
+    .notNull()
+    .default("admins"),
+  /**
+   * When "everyone" lapses back to admins-only. Null = until an admin turns
+   * it off. Ignored while boxMaking is "admins".
+   */
+  boxMakingUntil: integer("box_making_until", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .default(now),
