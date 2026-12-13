@@ -3,6 +3,17 @@
 Side issues found while working on something else. Each entry is a seed for
 a separate fix; claim one (`in progress — <thread/branch>`) before starting.
 
+## `bun run lint` fails on master
+
+`bun run lint` (`biome check .`) exits 1 on master as of 2026-12-13
+(`d798c43`): "Found 60 errors. Found 38 warnings." Most are FIXABLE
+`useOptionalChain`, `noUnusedImports` and `noUnusedFunctionParameters`,
+in `api/ai/*`, `api/jev/*` and `api/router.ts` among others. Reproduce with
+`bunx biome check .`.
+
+Why it matters: lint is one of the repo's checks, so while it's red a new
+lint problem in a change can't be told apart from the existing ones.
+
 ## Label subtext stops at four lines
 
 A box's description prints at most four lines. `.slice(0, 4)` appears in
