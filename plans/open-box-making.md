@@ -35,7 +35,8 @@ to all." Today "New box" (the label studio at `/new`) is admin-only.
 3. [x] Client: `useBoxMaker()`; `/new`, "New box" button, studio (size creation stays admin-only).
 4. [x] Admin UI: "Who can make boxes" segmented control + status line.
 5. [x] Tests (api.test.ts), typecheck, lint, test.
-6. [ ] Ship (push policy: ask). ← current
+6. [x] Shipped 2026-12-13: bins `dfab61d` pinned in ops `6486d6ac`, deploy
+       green, `/_version` on both instances reports `dfab61d`.
 
 ## Findings
 
