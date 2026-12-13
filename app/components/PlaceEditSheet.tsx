@@ -179,9 +179,13 @@ export function PlaceEditSheet({
           placeholder="e.g. H4"
           autoFocus={!place}
           value={draft.name}
-          onChange={(e) =>
-            setDraft((d) => ({ ...d, name: e.currentTarget.value }))
-          }
+          onChange={(e) => {
+            // Read it now: React may run the updater after the event has
+            // finished dispatching, when currentTarget is already null — a
+            // crash on the first keystroke in WebKit (so every iPhone).
+            const name = e.currentTarget.value;
+            setDraft((d) => ({ ...d, name }));
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && draft.name.trim()) void save();
           }}
@@ -211,9 +215,10 @@ export function PlaceEditSheet({
         </Group>
         <Switch
           checked={draft.grid}
-          onChange={(e) =>
-            setDraft((d) => ({ ...d, grid: e.currentTarget.checked }))
-          }
+          onChange={(e) => {
+            const grid = e.currentTarget.checked;
+            setDraft((d) => ({ ...d, grid }));
+          }}
           label="This shelf holds boxes in numbered slots"
         />
         {draft.grid && (
@@ -261,9 +266,10 @@ export function PlaceEditSheet({
           description="Whatever is printed on this shelf's own sticker. Scanning it in Put away files boxes here."
           placeholder="usually set by scanning"
           value={draft.code}
-          onChange={(e) =>
-            setDraft((d) => ({ ...d, code: e.currentTarget.value }))
-          }
+          onChange={(e) => {
+            const code = e.currentTarget.value;
+            setDraft((d) => ({ ...d, code }));
+          }}
           error={codeClash}
         />
         <Button
