@@ -141,7 +141,15 @@ export function LocationSheet({
             byId={byId}
             occupants={occupancy}
             onPick={(target) => void place(target)}
-            onDrill={hasChildren(byId, child.id) ? () => setAt(child.id) : null}
+            // Any plain place opens, even an empty one, so an area or shelf
+            // can be made INSIDE it right here ("Warehouse" → "Area 3")
+            // rather than only from Admin › Places. A gridded shelf is
+            // already the bottom level unless something was nested in it.
+            onDrill={
+              !isGrid(child) || hasChildren(byId, child.id)
+                ? () => setAt(child.id)
+                : null
+            }
           />
         ))}
 
@@ -214,7 +222,7 @@ export function LocationSheet({
 
 /**
  * One place in the list. A shelf with a grid unfolds into its slots; a plain
- * place is a single button; a place with children drills in.
+ * place is a single button plus a chevron to open it.
  */
 function PlaceRow({
   place,
