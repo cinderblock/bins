@@ -779,6 +779,14 @@ unreachable, and "recreate the database" was very nearly the remedy.
   `synthesizeScrollGesture` did nothing in headless, even on the unlocked
   control, so without a control they look like a pass.
 
+- **Never read `e.currentTarget` inside a state updater (2026-12-13).**
+  `setDraft((d) => ({ ...d, name: e.currentTarget.value }))` crashed the
+  place editor on the first keystroke on every iPhone: "TypeError: null is
+  not an object (evaluating 'e.currentTarget.value')". React can run the
+  updater after the event finishes dispatching, when `currentTarget` is
+  null. Chromium got lucky; headless WebKit reproduced it every time. Read
+  the value into a const first, then call the setter.
+
 ## Things not to do
 
 - Don't cache `/api/*` in the future service worker — the sync layer owns
