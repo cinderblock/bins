@@ -432,8 +432,13 @@ export type QueuedReport = {
 export const REPORTS_TRACKED_KEY = "reportsTracked";
 /** Shake to report: "on", "off", or unset for the platform default. */
 export const SHAKE_KEY = "shakeToReport";
-/** Set when the person hid the report tab from the edge of the screen. */
-export const REPORT_TAB_HIDDEN_KEY = "reportTabHidden";
+/**
+ * Set when the person turned ON the report tab at the edge of the screen.
+ * Off by default (2026-12-13): on a phone it sat over shelf names and box
+ * cells on every page. Shake and Settings › Report a problem stay. (The old
+ * "reportTabHidden" key is ignored, so everyone starts from off.)
+ */
+export const REPORT_TAB_SHOWN_KEY = "reportTabShown";
 
 /** One queued browser error, awaiting upload. */
 export type QueuedError = {

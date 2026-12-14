@@ -2,7 +2,7 @@
 import { Button, Paper, Stack, Switch, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, REPORT_TAB_HIDDEN_KEY, SHAKE_KEY, setMeta } from "~/lib/db";
+import { db, REPORT_TAB_SHOWN_KEY, SHAKE_KEY, setMeta } from "~/lib/db";
 import { openReport } from "~/lib/reports";
 import { requestShakePermission, shakeSupport } from "~/lib/shake";
 import { AgentStatusLine } from "./AgentStatusLine";
@@ -14,8 +14,8 @@ export function ReportSettings() {
     [],
     undefined,
   );
-  const tabHidden = useLiveQuery(
-    async () => (await db.meta.get(REPORT_TAB_HIDDEN_KEY))?.value === true,
+  const tabShown = useLiveQuery(
+    async () => (await db.meta.get(REPORT_TAB_SHOWN_KEY))?.value === true,
     [],
     false,
   );
@@ -48,9 +48,9 @@ export function ReportSettings() {
         )}
         <Switch
           label="Show the report tab on the screen's edge"
-          checked={!tabHidden}
+          checked={tabShown}
           onChange={(e) =>
-            void setMeta(REPORT_TAB_HIDDEN_KEY, !e.currentTarget.checked)
+            void setMeta(REPORT_TAB_SHOWN_KEY, e.currentTarget.checked)
           }
         />
         <Button variant="default" onClick={openReport}>

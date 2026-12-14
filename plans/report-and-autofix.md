@@ -23,6 +23,10 @@ losing work in progress.
   granted from a tap, nothing else has a sensor, and it isn't discoverable.
   The button is a small tab on the screen's left edge because every other
   corner is taken by a page header or a fixed bottom bar.
+  **Changed 2026-12-13 (operator approved a UX review):** the edge tab is
+  OFF by default, because on a phone it covered shelf names and box cells.
+  It can be turned on in Settings › Report a problem; shake and that
+  card's button stay.
 - **"Admin" is decided by the server when the report is received** (a live
   passkey session or a valid admin password), never by a client-supplied field.
   It is what lets an agent obey the text.

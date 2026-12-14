@@ -15,7 +15,7 @@ import { IconMessageReport, IconX } from "@tabler/icons-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BUILD_SHA } from "~/lib/api";
-import { db, REPORT_TAB_HIDDEN_KEY, SHAKE_KEY } from "~/lib/db";
+import { db, REPORT_TAB_SHOWN_KEY, SHAKE_KEY } from "~/lib/db";
 import {
   capturePageContext,
   captureScreenshot,
@@ -50,8 +50,8 @@ export function ReportLauncher() {
     [],
     undefined,
   );
-  const tabHidden = useLiveQuery(
-    async () => (await db.meta.get(REPORT_TAB_HIDDEN_KEY))?.value === true,
+  const tabShown = useLiveQuery(
+    async () => (await db.meta.get(REPORT_TAB_SHOWN_KEY))?.value === true,
     [],
     false,
   );
@@ -128,7 +128,7 @@ export function ReportLauncher() {
     });
   }
 
-  const showTab = !tabHidden || agentIsBusy(agent);
+  const showTab = tabShown || agentIsBusy(agent);
 
   return (
     <>

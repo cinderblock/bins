@@ -13,7 +13,8 @@
  */
 import { Button, Drawer, Modal } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import type { ReactNode } from "react";
+import { notifications, notificationsStore } from "@mantine/notifications";
+import { type ReactNode, useEffect } from "react";
 import { PHONE_MEDIA, TOUCH_TARGET } from "~/lib/ui";
 
 export function ResponsiveSheet({
@@ -37,6 +38,16 @@ export function ResponsiveSheet({
     getInitialValueInEffect: false,
   });
   const rootProps = screenshotIgnored ? { "data-report-ignore": true } : {};
+  // Toasts sit at the bottom, which on a phone is exactly where a sheet's
+  // buttons are ("New place in D" was hidden under "Box set up"). Opening a
+  // sheet means the toast was read; clear it. An undo toast stays: it is
+  // the only way back from a delete.
+  useEffect(() => {
+    if (!opened) return;
+    for (const n of notificationsStore.getState().notifications) {
+      if (n.id && !n.id.startsWith("undo-")) notifications.hide(n.id);
+    }
+  }, [opened]);
   if (phone) {
     return (
       <Drawer
