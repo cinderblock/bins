@@ -23,7 +23,11 @@ import {
 import { notifications } from "@mantine/notifications";
 import { locationLabel } from "@shared/locations";
 import type { BinState, LocationState } from "@shared/reducer";
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconPlus,
+} from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { InlineCreate } from "~/components/InlineCreate";
 import { ResponsiveSheet } from "~/components/ResponsiveSheet";
@@ -101,7 +105,13 @@ export function LocationSheet({
   }
 
   const here = at ? byId.get(at) : undefined;
-  const children = childrenOf(byId, at);
+  // Inside a bay (every child a shelf), top shelf first, the way the wall
+  // stands and the Shelves page draws it; anywhere else, in order.
+  const listed = childrenOf(byId, at);
+  const children =
+    here && listed.some(isGrid) && listed.every((c) => !hasChildren(byId, c.id))
+      ? [...listed].reverse()
+      : listed;
   const hasCurrent = Boolean(bin.locationId || bin.locationName);
 
   return (
@@ -154,15 +164,13 @@ export function LocationSheet({
             byId={byId}
             occupants={occupancy}
             onPick={(target) => void place(target)}
-            // Any plain place opens, even an empty one, so an area or shelf
-            // can be made INSIDE it right here ("Warehouse" → "Area 3")
-            // rather than only from Admin › Places. A gridded shelf is
-            // already the bottom level unless something was nested in it.
-            onDrill={
-              !isGrid(child) || hasChildren(byId, child.id)
-                ? () => setAt(child.id)
-                : null
-            }
+            // A place with places inside is somewhere you go INTO: tapping
+            // "Aisle 1" looking for a shelf in it must not file the box on
+            // the aisle ("Here (Aisle 1)" inside does that). A plain place
+            // with nothing in it is an answer — plus a "+" to make the
+            // first place inside it ("Warehouse" → "Area 3").
+            container={hasChildren(byId, child.id)}
+            onDrill={() => setAt(child.id)}
           />
         ))}
 
@@ -197,9 +205,13 @@ export function LocationSheet({
           />
         </Group>
 
-        <Group gap="xs" mt="xs">
+        <Text size="sm" fw={500} mt="xs">
+          Not on a shelf?
+        </Text>
+        <Group gap="xs">
           <TextInput
-            placeholder="somewhere else…"
+            aria-label="A one-off spot"
+            placeholder="A one-off spot, e.g. on the table"
             value={freeform}
             onChange={(e) => setFreeform(e.currentTarget.value)}
             size="lg"
@@ -246,6 +258,7 @@ function PlaceRow({
   occupants,
   label,
   onPick,
+  container = false,
   onDrill,
 }: {
   place: LocationState;
@@ -260,6 +273,8 @@ function PlaceRow({
     slot: string | null;
     label: string;
   }) => void;
+  /** Has places inside: tapping opens it rather than choosing it. */
+  container?: boolean;
   onDrill: (() => void) | null;
 }) {
   const current = bin.locationId === place.id;
@@ -351,6 +366,31 @@ function PlaceRow({
     );
   }
 
+  if (container && onDrill) {
+    return (
+      <Button
+        size="lg"
+        variant="default"
+        fullWidth
+        justify="space-between"
+        onClick={onDrill}
+        aria-label={`Open ${place.name}`}
+        rightSection={
+          <Group gap={6} wrap="nowrap">
+            {occupancy > 0 && (
+              <Badge size="sm" variant="light" color="gray">
+                {occupancy}
+              </Badge>
+            )}
+            <IconChevronRight size={20} />
+          </Group>
+        }
+      >
+        {place.name}
+      </Button>
+    );
+  }
+
   return (
     <Group gap="xs" wrap="nowrap">
       <Button
@@ -370,15 +410,15 @@ function PlaceRow({
       >
         {label ?? place.name}
       </Button>
-      {onDrill && (
+      {onDrill && !grid && (
         <ActionIcon
           variant="default"
           size={50}
           radius="md"
           onClick={onDrill}
-          aria-label={`Open ${place.name}`}
+          aria-label={`Add a place inside ${place.name}`}
         >
-          <IconChevronRight size={20} />
+          <IconPlus size={20} />
         </ActionIcon>
       )}
     </Group>
