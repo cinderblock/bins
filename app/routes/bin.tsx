@@ -27,6 +27,7 @@ import {
   IconArchive,
   IconArrowLeft,
   IconCamera,
+  IconChevronRight,
   IconMapPin,
   IconNote,
   IconPackage,
@@ -64,7 +65,7 @@ import { describeBinLocationLong, usePlaceMap } from "~/lib/places";
 import { SizeIcon } from "~/lib/sizeIcons";
 import { usePendingSuggestions } from "~/lib/suggestions";
 import { syncNow } from "~/lib/sync";
-import { ACTION_BAR_HEIGHT, PAGE_MAXW } from "~/lib/ui";
+import { ACTION_BAR_HEIGHT, PAGE_MAXW, TOUCH_TARGET } from "~/lib/ui";
 import { deleteEntryWithUndo } from "~/lib/undo";
 
 export default function BinPage() {
@@ -440,27 +441,30 @@ export default function BinPage() {
             <IconMapPin size={16} style={{ opacity: 0.6 }} />
             {(() => {
               const where = describeBinLocationLong(bin, placeById);
-              const text = (
-                <Text
-                  size="sm"
-                  c={where ? undefined : "dimmed"}
-                  td={where ? undefined : "underline"}
-                >
-                  {where ?? "no location set"}
-                </Text>
-              );
               // Same rule as the Location button below.
-              if (bin.status === "deleted") return text;
+              if (bin.status === "deleted")
+                return (
+                  <Text size="sm" c={where ? undefined : "dimmed"}>
+                    {where ?? "no location set"}
+                  </Text>
+                );
               // The line that says where it is is where people tap to change
-              // it; the Location button below does the same.
+              // it (the Location button below does the same), so it looks
+              // like something to tap: a chevron, and an action when empty.
               return (
                 <UnstyledButton
                   onClick={() => setLocationOpen(true)}
                   aria-label={
                     where ? `Location: ${where}. Change` : "Set location"
                   }
+                  mih={TOUCH_TARGET}
                 >
-                  {text}
+                  <Group gap={2} wrap="nowrap">
+                    <Text size="sm" c={where ? undefined : "blue"}>
+                      {where ?? "Set location"}
+                    </Text>
+                    <IconChevronRight size={16} style={{ opacity: 0.6 }} />
+                  </Group>
                 </UnstyledButton>
               );
             })()}

@@ -44,12 +44,7 @@ import { useNavigate } from "react-router";
 import { CardGrid } from "~/components/CardGrid";
 import { PlaceEditSheet } from "~/components/PlaceEditSheet";
 import { ReportSettings } from "~/components/ReportSettings";
-import {
-  archiveLabel,
-  archiveLocation,
-  upsertLabel,
-  upsertLocation,
-} from "~/lib/actions";
+import { archiveLabel, archiveLocation, upsertLabel } from "~/lib/actions";
 import { apiJson, BUILD_SHA } from "~/lib/api";
 import { signBackIn } from "~/lib/auth";
 import {
@@ -116,9 +111,18 @@ export default function Settings() {
     [],
     [] as LabelState[],
   );
-  const places = allPlaces.filter((l) => !l.archived);
-  const labels = allLabels.filter((l) => !l.archived);
   const placeById = new Map(allPlaces.map((l) => [l.id, l]));
+  // By path, numerically, so an aisle sits right above its own bays and D2
+  // comes before D10 — sort order alone scattered a bay's shelves.
+  const byPath = (a: LocationState, b: LocationState) =>
+    locationLabel(placeById, a.id).localeCompare(
+      locationLabel(placeById, b.id),
+      undefined,
+      { numeric: true },
+    );
+  const sortedPlaces = [...allPlaces].sort(byPath);
+  const places = sortedPlaces.filter((l) => !l.archived);
+  const labels = allLabels.filter((l) => !l.archived);
 
   const serverHealth = useBackendHealth();
   const authDead = useLiveQuery(
@@ -129,7 +133,7 @@ export default function Settings() {
 
   const [name, setName] = useState("");
   const [geoOk, setGeoOk] = useState(false);
-  const [newPlace, setNewPlace] = useState("");
+  const [addingPlace, setAddingPlace] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newLabelColor, setNewLabelColor] = useState<string | null>(null);
   const [editPlace, setEditPlace] = useState<LocationState | null>(null);
@@ -230,17 +234,6 @@ export default function Settings() {
     await rememberAccessCode(trimmed);
     setCodeInput("");
     notifications.show({ message: "Invite link ready", color: "green" });
-  }
-
-  async function addPlace() {
-    const trimmed = newPlace.trim();
-    if (!trimmed) return;
-    await upsertLocation(
-      crypto.randomUUID(),
-      trimmed,
-      (places.at(-1)?.sortOrder ?? 0) + 1,
-    );
-    setNewPlace("");
   }
 
   /**
@@ -375,7 +368,7 @@ export default function Settings() {
             <Text size="xs" c="dimmed">
               The quick options in the location picker.
             </Text>
-            {(showArchivedPlaces ? allPlaces : places).map((place) => (
+            {(showArchivedPlaces ? sortedPlaces : places).map((place) => (
               <Group
                 key={place.id}
                 justify="space-between"
@@ -413,23 +406,16 @@ export default function Settings() {
                 </Group>
               </Group>
             ))}
-            <Group gap="xs">
-              <TextInput
-                placeholder="e.g. shelf A2"
-                value={newPlace}
-                onChange={(e) => setNewPlace(e.currentTarget.value)}
-                style={{ flex: 1 }}
-                onKeyDown={(e) => e.key === "Enter" && void addPlace()}
-              />
-              <ActionIcon
-                size="lg"
-                variant="default"
-                onClick={() => void addPlace()}
-                aria-label="Add place"
-              >
-                <IconPlus size={16} />
-              </ActionIcon>
-            </Group>
+            {/* The same sheet as everywhere else, so a place made here can
+                go inside an aisle and get its slots, not just a name. */}
+            <Button
+              variant="light"
+              leftSection={<IconPlus size={16} />}
+              onClick={() => setAddingPlace(true)}
+              style={{ alignSelf: "flex-start" }}
+            >
+              Add a place
+            </Button>
             {allPlaces.some((l) => l.archived) && (
               <Switch
                 size="xs"
@@ -836,6 +822,11 @@ export default function Settings() {
         place={editPlace}
         opened={editPlace !== null}
         onClose={() => setEditPlace(null)}
+      />
+      <PlaceEditSheet
+        place={null}
+        opened={addingPlace}
+        onClose={() => setAddingPlace(false)}
       />
 
       <Divider />

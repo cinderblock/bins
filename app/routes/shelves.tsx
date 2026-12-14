@@ -88,6 +88,16 @@ const POINTED_RING = "0 0 0 3px var(--mantine-color-yellow-5)";
  * than threaded as six separate props — every level of the drawing offers
  * the same small set, and `unlocked` gates all of it.
  */
+/** What a "+" knows about the place it's adding. */
+type NewPlace = {
+  parentId: string | null;
+  /** A suggested name to type over, e.g. "D3" on top of D0–D2. */
+  name?: string;
+  kind?: "place" | "shelf" | "bay";
+  /** The grid a new shelf starts with: the one on the shelf below it. */
+  grid?: { cols: number; rows: number } | null;
+};
+
 type WallActions = {
   unlocked: boolean;
   /**
@@ -95,7 +105,7 @@ type WallActions = {
    * places from the location sheet, the move sheet and Settings, and the
    * wall is where someone standing at a new shelf looks first.
    */
-  addPlace: (parentId: string | null, name?: string) => void;
+  addPlace: (seed: NewPlace) => void;
   editPlace: (place: LocationState) => void;
   editBin: (bin: BinState) => void;
   moveBin: (bin: BinState) => void;
@@ -165,7 +175,10 @@ export default function Shelves() {
     : undefined;
 
   // Places that exist but draw as neither a map nor a wall.
-  const undrawn = [...byId.values()].filter((p) => !p.archived).sort(byLabel);
+  // (Only top-level ones can be undrawn: anything with a child is a bay.)
+  const undrawn = [...byId.values()]
+    .filter((p) => !p.archived && !p.parentId)
+    .sort(byLabel);
 
   const findId = Number(params.get("find")) || null;
   const findBin = useLiveQuery(
@@ -197,10 +210,7 @@ export default function Shelves() {
   // separate from `editPlace` so "add" and "edit" can't be confused for one
   // another; it carries where the new place goes and a suggested name.
   const [editPlace, setEditPlace] = useState<LocationState | null>(null);
-  const [newPlace, setNewPlace] = useState<{
-    parentId: string | null;
-    name: string;
-  } | null>(null);
+  const [newPlace, setNewPlace] = useState<NewPlace | null>(null);
   const [editBin, setEditBin] = useState<BinState | null>(null);
   const [moveBin, setMoveBin] = useState<BinState | null>(null);
   const [fill, setFill] = useState<{
@@ -224,7 +234,7 @@ export default function Shelves() {
 
   const actions: WallActions = {
     unlocked,
-    addPlace: (parentId, name = "") => setNewPlace({ parentId, name }),
+    addPlace: setNewPlace,
     editPlace: setEditPlace,
     editBin: setEditBin,
     moveBin: setMoveBin,
@@ -321,20 +331,15 @@ export default function Shelves() {
             />
           )}
           {/* Top right is where "add" lives in every other app. A new place
-              lands where you're looking: in this floor plan, or in the
-              space this wall stands in. The sheet's "Inside" can change it. */}
+              lands where you're looking — in this floor plan, or on this
+              wall — so it shows up here; one made "nowhere in particular"
+              would vanish from the drawing. "Inside" can change it. */}
           <ActionIcon
             variant="default"
             size="xl"
             radius="xl"
             aria-label="Add a place"
-            onClick={() =>
-              actions.addPlace(
-                selectedIsSpace && selected
-                  ? selected.id
-                  : (homeSpace?.id ?? null),
-              )
-            }
+            onClick={() => actions.addPlace({ parentId: selected?.id ?? null })}
           >
             <IconPlus />
           </ActionIcon>
@@ -420,58 +425,48 @@ export default function Shelves() {
 
       {!selected && (
         <Stack gap="sm" align="flex-start">
-          {/* Places can exist and still draw nothing — a plain "Y0" with no
-              grid and nothing inside. Saying "no shelves" while hiding them
-              is how someone ends up making Y0 twice. */}
+          {/* Places can exist and still make no wall — a plain "Y0" with no
+              grid and nothing inside. Hiding them behind "no shelves" is how
+              someone ends up making Y0 twice, so they draw here as they are,
+              with the "+" next to them. */}
           <Text c="dimmed">
             {undrawn.length === 0
-              ? "No places yet."
-              : "Nothing to draw yet. A wall appears once a bay has shelves in it, or a shelf has numbered slots."}
+              ? "No shelves yet. Add the first place a box can go."
+              : "Not on a wall yet. Put shelves inside a bay to draw them as a wall."}
             {unlocked &&
               " A whole bay of numbered shelves is quickest from Admin › Places."}
           </Text>
-          {undrawn.length > 0 && (
-            <Group gap={6}>
-              {undrawn.map((p) =>
-                unlocked ? (
-                  <Button
-                    key={p.id}
-                    size="compact-sm"
-                    variant="default"
-                    rightSection={<IconPencil size={12} />}
-                    onClick={() => setEditPlace(p)}
-                  >
-                    {locationLabel(byId, p.id) || p.name}
-                  </Button>
-                ) : (
-                  <Badge
-                    key={p.id}
-                    variant="outline"
-                    color="gray"
-                    style={{ textTransform: "none" }}
-                  >
-                    {locationLabel(byId, p.id) || p.name}
-                  </Badge>
-                ),
-              )}
-            </Group>
-          )}
-          <Button
-            size="sm"
-            radius="xl"
-            variant="light"
-            leftSection={<IconPlus size={18} />}
-            onClick={() =>
-              actions.addPlace(
-                null,
-                nextShelfName(
-                  undrawn.filter((p) => !p.parentId).map((p) => p.name),
-                ),
-              )
-            }
+          <div
+            style={{ overflowX: "auto", paddingBottom: 8, maxWidth: "100%" }}
           >
-            Add a place
-          </Button>
+            <Group gap="sm" wrap="nowrap" align="flex-end">
+              {undrawn.map((p) => (
+                <Shelf
+                  key={p.id}
+                  shelf={p}
+                  occupancy={occupancy}
+                  numbersInternal={numbersInternal}
+                  sizeIcon={(bin) =>
+                    bin.sizeId ? sizeById.get(bin.sizeId)?.icon : undefined
+                  }
+                  onOpen={open}
+                  actions={actions}
+                />
+              ))}
+              <AddTile
+                label="Add a place"
+                height={undrawn.length > 0 ? UNIT : undefined}
+                onClick={() =>
+                  actions.addPlace({
+                    parentId: null,
+                    name: nextShelfName(undrawn.map((p) => p.name)),
+                  })
+                }
+              >
+                {undrawn.length > 0 ? "Place" : "Add a place"}
+              </AddTile>
+            </Group>
+          </div>
         </Stack>
       )}
 
@@ -489,34 +484,60 @@ export default function Shelves() {
                 {/* On top, because a new shelf numbers after the others and
                     the drawing stands bottom-up. */}
                 <AddTile
-                  label={`Add a shelf${column.name ? ` to ${column.name}` : ""}`}
+                  label={`Add a shelf${column.name ? ` to ${columnLabel(column, root)}` : ""}`}
                   onClick={() => {
-                    const parentId = shelfParentOf(column);
-                    actions.addPlace(
-                      parentId,
-                      parentId === column.place?.id &&
-                        column.shelves[0]?.id === parentId
+                    // The highest shelf with slots: a new shelf on a bay of
+                    // 3×2s is almost always another 3×2, and starting it
+                    // slotless was a trap.
+                    const like = [...column.shelves].reverse().find(isGrid);
+                    actions.addPlace({
+                      parentId: shelfParentOf(column),
+                      kind: "shelf",
+                      name: isEmptyBay(column, occupancy)
                         ? `${column.name}0`
                         : nextShelfName(column.shelves.map((s) => s.name)),
-                    );
+                      grid:
+                        like?.cols && like.rows
+                          ? { cols: like.cols, rows: like.rows }
+                          : null,
+                    });
                   }}
                 >
                   Shelf
                 </AddTile>
-                {/* Top shelf first: the drawing stands the way the wall does. */}
-                {[...column.shelves].reverse().map((shelf) => (
-                  <Shelf
-                    key={shelf.id}
-                    shelf={shelf}
-                    occupancy={occupancy}
-                    numbersInternal={numbersInternal}
-                    sizeIcon={(bin) =>
-                      bin.sizeId ? sizeById.get(bin.sizeId)?.icon : undefined
-                    }
-                    onOpen={open}
-                    actions={actions}
-                  />
-                ))}
+                {isEmptyBay(column, occupancy) ? (
+                  <Paper
+                    radius="md"
+                    withBorder
+                    p={6}
+                    h={UNIT}
+                    w={160}
+                    style={{ borderStyle: "dashed", display: "grid" }}
+                  >
+                    <Text size="xs" c="dimmed" style={{ placeSelf: "center" }}>
+                      No shelves yet
+                    </Text>
+                  </Paper>
+                ) : (
+                  // Top shelf first: the drawing stands the way the wall does.
+                  [...column.shelves]
+                    .reverse()
+                    .map((shelf) => (
+                      <Shelf
+                        key={shelf.id}
+                        shelf={shelf}
+                        occupancy={occupancy}
+                        numbersInternal={numbersInternal}
+                        sizeIcon={(bin) =>
+                          bin.sizeId
+                            ? sizeById.get(bin.sizeId)?.icon
+                            : undefined
+                        }
+                        onOpen={open}
+                        actions={actions}
+                      />
+                    ))
+                )}
                 <Group
                   gap={4}
                   justify="center"
@@ -524,7 +545,7 @@ export default function Shelves() {
                   className={HOVER_PARENT}
                 >
                   <Text ta="center" fw={700}>
-                    {column.name}
+                    {columnLabel(column, root)}
                   </Text>
                   {unlocked && column.place && column.name && (
                     <ActionIcon
@@ -546,10 +567,11 @@ export default function Shelves() {
                 label={`Add a bay to ${root.name}`}
                 height={UNIT}
                 onClick={() =>
-                  actions.addPlace(
-                    root.id,
-                    nextShelfName(bays.map((b) => b.name)),
-                  )
+                  actions.addPlace({
+                    parentId: root.id,
+                    kind: "bay",
+                    name: nextShelfName(bays.map((b) => b.name)),
+                  })
                 }
               >
                 Bay
@@ -627,6 +649,8 @@ export default function Shelves() {
         place={null}
         defaultParentId={newPlace?.parentId ?? null}
         defaultName={newPlace?.name ?? ""}
+        defaultGrid={newPlace?.grid ?? null}
+        kind={newPlace?.kind ?? "place"}
         opened={newPlace !== null}
         onClose={() => setNewPlace(null)}
       />
@@ -661,6 +685,36 @@ function shelfParentOf(column: {
     column.shelves.length === 1 && column.shelves[0]?.id === place?.id;
   if (alone && place && isGrid(place)) return place.parentId ?? null;
   return place?.id ?? null;
+}
+
+/**
+ * A column's heading. A bay's single letter ("D") reads as nothing to a
+ * first-timer, so it says "Bay D" — unless its name already says bay, or
+ * the column is the wall's own loose shelves.
+ */
+function columnLabel(
+  column: { place: LocationState | null; name: string },
+  root: LocationState | undefined,
+): string {
+  if (!column.place || column.place.id === root?.id) return column.name;
+  return column.name.toLowerCase().includes("bay")
+    ? column.name
+    : `Bay ${column.name}`;
+}
+
+/** A plain place standing alone in its column, holding nothing: a new bay. */
+function isEmptyBay(
+  column: { place: LocationState | null; shelves: LocationState[] },
+  occupancy: ReturnType<typeof useOccupancy>,
+): boolean {
+  const { place } = column;
+  return (
+    place !== null &&
+    column.shelves.length === 1 &&
+    column.shelves[0]?.id === place.id &&
+    !isGrid(place) &&
+    (occupancy.get(place.id)?.all.length ?? 0) === 0
+  );
 }
 
 /** A dashed "+ add" target that sits in the drawing where the new thing will. */

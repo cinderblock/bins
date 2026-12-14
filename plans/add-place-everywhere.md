@@ -42,8 +42,40 @@ shelf: the Shelves page's "Add a place" disappears once one place exists.
 3. [x] LocationSheet pick-only mode; label studio "Where it lives"
 4. [x] Box page location line tappable
 5. [x] Checks: typecheck, tests, headless WebKit walk-through with screenshots
-6. [ ] Neon review (role design) of screenshots + flows; apply; re-check  ← current
-7. [ ] Commit, push, deploy (ask before the ops pin bump)
+6. [x] Neon review (role design) of screenshots + flows; place items applied
+7. [ ] Operator decides the review buckets below  ← current
+8. [ ] Push, deploy (ask before the ops pin bump)
+
+## Neon review (2026-12-13)
+
+Applied (all about adding places): "+ Shelf" opens "New shelf" with the
+bay's slot grid already on; "+ Bay" opens "New bay" without slot, height,
+or sticker fields; columns read "Bay D"; an empty bay draws "No shelves
+yet"; the header "+" adds inside whatever is on screen, not "nowhere";
+the empty state draws plain places as cards with "+ Place" beside them;
+Settings › Places sorts by path and uses the same sheet; Admin's two add
+buttons sit together; the box page location line has a chevron and says
+"Set location" when empty.
+
+Waiting on the operator (bigger than this task; one answer per bucket):
+
+- A. Location picker: tapping a container opens it, "Here (X)" assigns;
+  shelves listed bottom-up like the wall; relabel "somewhere else…".
+- B. Navigation: one labelled bottom bar (Boxes, Shelves, Search,
+  Settings) instead of clipped labels and unlabelled header icons; a
+  labelled "+ Place"; Admin under Settings; archive off the list rows.
+- C. Shelf wall slot tiles: no pin/pencil overlays on boxes; a tap opens
+  a small sheet (Open, Move, Edit).
+- D. New-box studio: header with back; hide the drawing placeholder and
+  the "drawings are off" notice when drawings are off; sticky Save.
+- E. Toasts: dismiss when a sheet opens (they cover sheet buttons);
+  Neon also suggested top-centre.
+- F. Report tab: Neon wants it off by default (it covers shelf content
+  on phones). This reverses the 2026-11-01 decision for shake + button.
+- G. Members can "Add a bay of shelves" from the Shelves empty state.
+- H. Copy polish: "bin" → "box" on Scan, "0 ops" → "0 changes", the
+  "#fragment" sentence, clipped "Stack"/"CURRENT" badges in Admin, the
+  empty photo card as a "Take contents photo" button.
 
 ## Findings / gotchas
 

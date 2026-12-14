@@ -73,6 +73,7 @@ export function ShelfBuilder() {
 
   const [editing, setEditing] = useState<LocationState | null>(null);
   const [adding, setAdding] = useState(false);
+  const [bayOpen, setBayOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
 
   const byId = new Map(locations.map((l) => [l.id, l]));
@@ -97,24 +98,14 @@ export function ShelfBuilder() {
           <IconLayoutGrid size={18} />
           <Text fw={600}>Places &amp; shelves</Text>
         </Group>
-        <Group gap="xs">
-          <Button
-            size="compact-sm"
-            variant="light"
-            leftSection={<IconPlus size={14} />}
-            onClick={() => setAdding(true)}
-          >
-            Add a place
-          </Button>
-          <Button
-            component={Link}
-            to="/shelves"
-            size="compact-sm"
-            variant="light"
-          >
-            View the shelves
-          </Button>
-        </Group>
+        <Button
+          component={Link}
+          to="/shelves"
+          size="compact-sm"
+          variant="light"
+        >
+          View the shelves
+        </Button>
       </Group>
       <Text size="xs" c="dimmed">
         Where boxes live. Give a shelf a grid and it gets numbered slots you can
@@ -122,7 +113,32 @@ export function ShelfBuilder() {
         Nest shelves inside a bay and the shelf view draws the whole wall.
       </Text>
 
-      <BayBuilder locations={locations} byId={byId} />
+      {/* The two ways to add, side by side, so the choice is visible: one
+          place, or a whole bay of numbered shelves. */}
+      {bayOpen ? (
+        <BayBuilder
+          locations={locations}
+          byId={byId}
+          onClose={() => setBayOpen(false)}
+        />
+      ) : (
+        <Group gap="xs">
+          <Button
+            variant="light"
+            leftSection={<IconPlus size={16} />}
+            onClick={() => setBayOpen(true)}
+          >
+            Add a bay of shelves
+          </Button>
+          <Button
+            variant="light"
+            leftSection={<IconPlus size={16} />}
+            onClick={() => setAdding(true)}
+          >
+            Add a place
+          </Button>
+        </Group>
+      )}
 
       {locations.some((l) => l.archived) && (
         <Switch
@@ -249,11 +265,12 @@ function defaultRows(from: number, to: number): ShelfRow[] {
 function BayBuilder({
   locations,
   byId,
+  onClose,
 }: {
   locations: LocationState[];
   byId: Map<string, LocationState>;
+  onClose: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
   const [from, setFrom] = useState(0);
@@ -348,19 +365,6 @@ function BayBuilder({
   const parentOptions = locations
     .filter((l) => !l.archived)
     .map((l) => ({ value: l.id, label: locationLabel(byId, l.id) || l.name }));
-
-  if (!open) {
-    return (
-      <Button
-        variant="light"
-        leftSection={<IconPlus size={16} />}
-        onClick={() => setOpen(true)}
-        style={{ alignSelf: "flex-start" }}
-      >
-        Add a bay of shelves
-      </Button>
-    );
-  }
 
   return (
     <Paper p="sm" radius="md" withBorder>
@@ -490,7 +494,7 @@ function BayBuilder({
           of each other; "Height" only changes the drawing.
         </Text>
         <Group justify="space-between">
-          <Button variant="subtle" onClick={() => setOpen(false)}>
+          <Button variant="subtle" onClick={onClose}>
             Cancel
           </Button>
           <Button

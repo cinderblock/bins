@@ -43,17 +43,30 @@ type Draft = {
   code: string;
 };
 
+/** A grid to start a NEW shelf with: its neighbours', usually. */
+type Grid = { cols: number; rows: number };
+
+/** What the sheet is adding, which decides its words and fields. */
+type Kind = "place" | "shelf" | "bay";
+
+const WORDS: Record<Kind, { title: string; add: string }> = {
+  place: { title: "New place", add: "Add place" },
+  shelf: { title: "New shelf", add: "Add shelf" },
+  bay: { title: "New bay", add: "Add bay" },
+};
+
 function draftOf(
   place: LocationState | null,
   parentId: string | null,
   name: string,
+  grid: Grid | null,
 ): Draft {
   return {
     name: place?.name ?? name,
     parentId: place ? place.parentId : parentId,
-    grid: place != null && place.cols != null && place.rows != null,
-    cols: place?.cols ?? 3,
-    rows: place?.rows ?? 2,
+    grid: place ? place.cols != null && place.rows != null : grid !== null,
+    cols: place?.cols ?? grid?.cols ?? 3,
+    rows: place?.rows ?? grid?.rows ?? 2,
     span: place?.span ?? 1,
     code: place?.code ?? "",
   };
@@ -66,19 +79,29 @@ export function PlaceEditSheet({
   defaultParentId = null,
   /** A NEW place's suggested name, e.g. "D6" on top of D0…D5. */
   defaultName = "",
+  /** A NEW shelf's grid, copied from the shelves it joins; null = none. */
+  defaultGrid = null,
+  /**
+   * What a NEW place is, when the button that opened this said: "+ Shelf"
+   * gets "New shelf", and a bay (a column that holds shelves, never boxes
+   * in slots) doesn't get the slot and height fields.
+   */
+  kind = "place",
   opened,
   onClose,
 }: {
   place: LocationState | null;
   defaultParentId?: string | null;
   defaultName?: string;
+  defaultGrid?: Grid | null;
+  kind?: Kind;
   opened: boolean;
   onClose: () => void;
 }) {
   const byId = usePlaceMap();
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(() =>
-    draftOf(place, defaultParentId, defaultName),
+    draftOf(place, defaultParentId, defaultName, defaultGrid),
   );
   const [busy, setBusy] = useState(false);
   // Removing a plan throws away a drawn outline; the first tap only arms it.
@@ -106,8 +129,16 @@ export function PlaceEditSheet({
   // biome-ignore lint/correctness/useExhaustiveDependencies: seed on open / target change
   useEffect(() => {
     if (!opened) return;
-    setDraft(draftOf(place, defaultParentId, defaultName));
-  }, [opened, place?.id, defaultParentId, defaultName]);
+    setDraft(draftOf(place, defaultParentId, defaultName, defaultGrid));
+  }, [
+    opened,
+    place?.id,
+    defaultParentId,
+    defaultName,
+    defaultGrid?.cols,
+    defaultGrid?.rows,
+  ]);
+  const isBay = !place && kind === "bay";
 
   // Two shelves answering to one sticker is ambiguous, and the reducer can't
   // refuse it without becoming order-dependent (shared/ops.ts), so this is
@@ -177,7 +208,7 @@ export function PlaceEditSheet({
     <ResponsiveSheet
       opened={opened}
       onClose={onClose}
-      title={place ? `Edit ${place.name}` : "New place"}
+      title={place ? `Edit ${place.name}` : WORDS[kind].title}
       dismissLabel="Cancel"
     >
       <Stack gap="xs" pb="env(safe-area-inset-bottom)">
@@ -225,15 +256,17 @@ export function PlaceEditSheet({
             }}
           />
         </Group>
-        <Switch
-          checked={draft.grid}
-          onChange={(e) => {
-            const grid = e.currentTarget.checked;
-            setDraft((d) => ({ ...d, grid }));
-          }}
-          label="This shelf holds boxes in numbered slots"
-        />
-        {draft.grid && (
+        {!isBay && (
+          <Switch
+            checked={draft.grid}
+            onChange={(e) => {
+              const grid = e.currentTarget.checked;
+              setDraft((d) => ({ ...d, grid }));
+            }}
+            label="This shelf holds boxes in numbered slots"
+          />
+        )}
+        {!isBay && draft.grid && (
           <>
             <Group grow>
               <NumberInput
@@ -262,35 +295,39 @@ export function PlaceEditSheet({
             <SlotPreview cols={draft.cols} rows={draft.rows} />
           </>
         )}
-        <NumberInput
-          label="Height, in shelf units"
-          description="Only affects how the shelf view draws it — a double-tall bottom shelf is 2."
-          min={1}
-          max={8}
-          value={draft.span}
-          onChange={(v) => setDraft((d) => ({ ...d, span: Number(v) || 1 }))}
-        />
+        {!isBay && (
+          <NumberInput
+            label="Height, in shelf units"
+            description="Only affects how the shelf view draws it — a double-tall bottom shelf is 2."
+            min={1}
+            max={8}
+            value={draft.span}
+            onChange={(v) => setDraft((d) => ({ ...d, span: Number(v) || 1 }))}
+          />
+        )}
         {/* Normally learned by scanning: put-away offers to bind an unknown
             sticker to a shelf with the camera already on it. This is for
             fixing one up, or reading back what a shelf claims. */}
-        <TextInput
-          label="Sticker code"
-          description="Whatever is printed on this shelf's own sticker. Scanning it in Put away files boxes here."
-          placeholder="usually set by scanning"
-          value={draft.code}
-          onChange={(e) => {
-            const code = e.currentTarget.value;
-            setDraft((d) => ({ ...d, code }));
-          }}
-          error={codeClash}
-        />
+        {!isBay && (
+          <TextInput
+            label="Sticker code"
+            description="Whatever is printed on this shelf's own sticker. Scanning it in Put away files boxes here."
+            placeholder="usually set by scanning"
+            value={draft.code}
+            onChange={(e) => {
+              const code = e.currentTarget.value;
+              setDraft((d) => ({ ...d, code }));
+            }}
+            error={codeClash}
+          />
+        )}
         <Button
           mt="xs"
           loading={busy}
           disabled={!draft.name.trim()}
           onClick={() => void save()}
         >
-          {place ? "Save" : "Add place"}
+          {place ? "Save" : WORDS[kind].add}
         </Button>
         {/* A room, a building, a yard: anything whose contents stand
             somewhere relative to each other can have a floor plan. */}
