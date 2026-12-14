@@ -50,8 +50,8 @@ shelf: the Shelves page's "Add a place" disappears once one place exists.
 7. [x] Operator decides the review buckets below: all approved
 8. [x] Build A–H: H `d19bbee`, E+F `a97afe4`, G `8c73b39`, D `cc189fd`,
    C `a4758b6`, A `9b08468`, B `88550ea`
-9. [ ] Neon re-review of the result  ← current
-10. [ ] Push, deploy (ask before the ops pin bump)
+9. [x] Neon re-review of the result; applied in `0a4ad33`
+10. [ ] Push, deploy (ask before the ops pin bump)  ← current
 
 ## Neon review (2026-12-13)
 
@@ -83,6 +83,26 @@ All approved by the operator and built (step 8):
 - H. Copy polish: "bin" → "box" on Scan, "0 ops" → "0 changes", the
   "#fragment" sentence, clipped "Stack"/"CURRENT" badges in Admin, the
   empty photo card as a "Take contents photo" button.
+
+## Neon re-review (2026-12-13)
+
+Applied (`0a4ad33`): four tabs (Search duplicated Boxes); no "+" on leaf
+places in the picker; leaf rows untinted so only "Here (…)" is tinted;
+"Not on a shelf?" only at the picker's top level; Admin card first in
+Settings once unlocked; device badge label no longer clips; Places copy.
+
+Not applied, with reason:
+- "Settings › Places is empty": a timing artifact, the shot was taken
+  before Dexie answered; the rows render a moment later.
+- Drop the picker's bottom Close: kept, it is the thumb-reach way out on
+  a phone, where the X is at the top.
+- Number prefixes on "Not on a shelf" chips: they use `boxTitle`, the
+  app-wide convention (numbers may be internal).
+- Left for a later pass (bigger, not asked): wider bay columns so slot
+  labels don't truncate; "Categories & fill" on the box page styled as a
+  tappable row; a smaller label preview and "Subtext" rename in the
+  new-box studio; a selected ring on category colours; the unstyled boot
+  fallback screen.
 
 ## Findings / gotchas
 
