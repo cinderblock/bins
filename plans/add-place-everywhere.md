@@ -48,8 +48,9 @@ shelf: the Shelves page's "Add a place" disappears once one place exists.
 5. [x] Checks: typecheck, tests, headless WebKit walk-through with screenshots
 6. [x] Neon review (role design) of screenshots + flows; place items applied
 7. [x] Operator decides the review buckets below: all approved
-8. [ ] Build A–H: H, E, F, G, D, C, A, B  ← current
-9. [ ] Neon re-review of the result
+8. [x] Build A–H: H `d19bbee`, E+F `a97afe4`, G `8c73b39`, D `cc189fd`,
+   C `a4758b6`, A `9b08468`, B `88550ea`
+9. [ ] Neon re-review of the result  ← current
 10. [ ] Push, deploy (ask before the ops pin bump)
 
 ## Neon review (2026-12-13)
@@ -63,7 +64,7 @@ Settings › Places sorts by path and uses the same sheet; Admin's two add
 buttons sit together; the box page location line has a chevron and says
 "Set location" when empty.
 
-Waiting on the operator (bigger than this task; one answer per bucket):
+All approved by the operator and built (step 8):
 
 - A. Location picker: tapping a container opens it, "Here (X)" assigns;
   shelves listed bottom-up like the wall; relabel "somewhere else…".
@@ -94,6 +95,12 @@ Waiting on the operator (bigger than this task; one answer per bucket):
 - An empty new bay used to fall into the wall's catch-all column, labelled
   with the WALL's name, so "+ Shelf" over it added to the wall. A plain
   childless place under a wall now gets its own column.
+- The tab bar (B) is on the top-level paths only (`showsTabBar` in
+  components/TabBar.tsx); the scanner's fixed layout and the two-pane box
+  list stop `TAB_BAR_SPACE` short of the bottom, other pages get a spacer.
+- The box list renders nothing until Dexie answers, so the Search tab's
+  focus needs `autoFocus` on first arrival and an effect keyed on
+  `location.key` when the list is already open.
 - The global `biome check` reports "format" on many files: CRLF working
   copies on Windows. Pre-existing; see ISSUES.md.
 
