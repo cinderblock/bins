@@ -6,8 +6,9 @@
  * needs a real box (to draw for it, to print it, to save it) it allocates
  * one and carries on; leaving goes to that box's page.
  */
-import { Box, Center, Text } from "@mantine/core";
+import { ActionIcon, Box, Center, Group, Text, Title } from "@mantine/core";
 import { useDocumentTitle } from "@mantine/hooks";
+import { IconArrowLeft } from "@tabler/icons-react";
 import { useNavigate } from "react-router";
 import { LabelStudio } from "~/components/LabelStudio";
 import { useBoxMaker } from "~/lib/boxMaking";
@@ -40,6 +41,22 @@ export default function NewBox() {
       pb="xl"
       pt="max(var(--mantine-spacing-md), calc(env(safe-area-inset-top) + var(--bins-banner-h, 0px)))"
     >
+      {/* A way out that isn't the browser's: nothing is made until Save,
+          so leaving costs nothing. */}
+      <Group gap="sm" mb="md">
+        <ActionIcon
+          variant="default"
+          size="xl"
+          radius="xl"
+          aria-label="Back"
+          onClick={() =>
+            (window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/")
+          }
+        >
+          <IconArrowLeft />
+        </ActionIcon>
+        <Title order={3}>New box</Title>
+      </Group>
       <LabelStudio
         bin={null}
         mode="new"

@@ -23,12 +23,18 @@ export function LabelPreview({
   lines,
   url,
   artUrl,
+  drawings = true,
 }: {
   title: string;
   lines: string[];
   /** What the QR encodes; null draws a placeholder (box not yet allocated). */
   url: string | null;
   artUrl: string | null;
+  /**
+   * False when this deployment can't make drawings: the empty space is just
+   * empty, not a dashed "drawing" box promising something that won't come.
+   */
+  drawings?: boolean;
 }) {
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => {
@@ -148,7 +154,7 @@ export function LabelPreview({
                 objectFit: "contain",
               }}
             />
-          ) : (
+          ) : drawings ? (
             <div
               style={{
                 width: "100%",
@@ -163,7 +169,7 @@ export function LabelPreview({
                 drawing
               </Text>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

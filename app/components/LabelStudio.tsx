@@ -24,7 +24,6 @@
  */
 import {
   ActionIcon,
-  Alert,
   Badge,
   Button,
   Divider,
@@ -46,7 +45,6 @@ import type { BinFields } from "@shared/ops";
 import type { BinState } from "@shared/reducer";
 import {
   IconClipboard,
-  IconInfoCircle,
   IconMapPin,
   IconPhotoUp,
   IconPrinter,
@@ -731,7 +729,11 @@ export function LabelStudio({
     <Stack gap="md">
       <TextInput
         label="Title"
-        description="Large text at the top — it also tells the drawing what to draw."
+        description={
+          art?.available === false
+            ? "Large text at the top of the label."
+            : "Large text at the top — it also tells the drawing what to draw."
+        }
         placeholder="e.g. USB cables"
         size="lg"
         value={name}
@@ -757,6 +759,7 @@ export function LabelStudio({
           lines={lines}
           url={previewUrl}
           artUrl={liveArtUrl ?? chosenUrl}
+          drawings={art?.available !== false}
         />
         {/* The box's drawing persists across visits, so it needs a way off
             that doesn't depend on this session's candidates. Shown even with
@@ -1049,21 +1052,7 @@ export function LabelStudio({
             )}
           </Stack>
         </Paper>
-      ) : (
-        art !== null && (
-          <Alert
-            variant="light"
-            color="gray"
-            icon={<IconInfoCircle size={16} />}
-            p="xs"
-          >
-            <Text size="xs">
-              Drawings are off on this deployment (no image provider
-              configured). Labels print with the title, subtext and QR.
-            </Text>
-          </Alert>
-        )
-      )}
+      ) : null}
 
       <Divider label="About the box" labelPosition="center" />
       {mode === "new" && (
@@ -1110,7 +1099,21 @@ export function LabelStudio({
           the print sheet with the exact render. Saving without a sticker is
           the exception (a reprint not needed, a quick edit), so it sits
           underneath, quiet. Without a printer there is only the save. */}
-      <Stack gap={4}>
+      {/* Pinned to the bottom: a title and a place is often the whole box,
+          and Save shouldn't be a scroll past drawings and sizes away. */}
+      <Stack
+        gap={4}
+        py="xs"
+        style={{
+          position: "sticky",
+          bottom: 0,
+          zIndex: 5,
+          background: "var(--mantine-color-body)",
+          borderTop: "1px solid var(--mantine-color-default-border)",
+          paddingBottom:
+            "calc(var(--mantine-spacing-xs) + env(safe-area-inset-bottom))",
+        }}
+      >
         {canPrint ? (
           <Button
             size="lg"
