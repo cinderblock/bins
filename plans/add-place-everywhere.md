@@ -51,7 +51,8 @@ shelf: the Shelves page's "Add a place" disappears once one place exists.
 8. [x] Build A–H: H `d19bbee`, E+F `a97afe4`, G `8c73b39`, D `cc189fd`,
    C `a4758b6`, A `9b08468`, B `88550ea`
 9. [x] Neon re-review of the result; applied in `0a4ad33`
-10. [ ] Push, deploy (ask before the ops pin bump)  ← current
+10. [x] Pushed `ba2388c`; deployed to both instances via ops `1eec7d16`
+    (2026-12-13 6:3x PM PST); both `/_version` report `ba2388c`
 
 ## Neon review (2026-12-13)
 
