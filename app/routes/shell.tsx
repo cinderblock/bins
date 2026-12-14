@@ -1,7 +1,8 @@
 /**
  * App shell: first-run gate (no identity → onboarding) + boots the sync
- * engine and geo beacon once identity exists. No global chrome — the scanner
- * and bin pages own their full-screen layouts.
+ * engine and geo beacon once identity exists. The only global chrome is the
+ * tab bar on the top-level screens (components/TabBar); the scanner and bin
+ * pages own their full-screen layouts.
  */
 import { notifications } from "@mantine/notifications";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -13,6 +14,7 @@ import { Landing } from "~/components/Landing";
 import { RemoteSignIn } from "~/components/RemoteSignIn";
 import { ReportLauncher } from "~/components/ReportLauncher";
 import { SyncBanner } from "~/components/SyncBanner";
+import { showsTabBar, TAB_BAR_SPACE, TabBar } from "~/components/TabBar";
 import { installUnsavedTracking } from "~/lib/appUpdate";
 import { crumb, installBreadcrumbs } from "~/lib/breadcrumbs";
 import { db, IDENTITY_KEY, type Identity, REMOTE_LOCKED_KEY } from "~/lib/db";
@@ -151,6 +153,13 @@ export default function Shell() {
       <InstallHint />
       <ReportLauncher />
       <Outlet />
+      {showsTabBar(location.pathname) && (
+        <>
+          {/* So the end of a page can scroll clear of the bar. */}
+          <div aria-hidden style={{ height: TAB_BAR_SPACE }} />
+          <TabBar />
+        </>
+      )}
     </>
   );
 }

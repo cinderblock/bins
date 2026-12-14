@@ -39,12 +39,9 @@ import { locationLabel, locationPath } from "@shared/locations";
 import type { BinState, LocationState } from "@shared/reducer";
 import {
   IconArrowLeft,
-  IconBoxMultiple,
   IconMapPin,
   IconPencil,
   IconPlus,
-  IconQrcode,
-  IconSettings,
 } from "@tabler/icons-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
@@ -121,8 +118,6 @@ export default function Shelves() {
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
-  // Whether this IS the home surface, which decides the header — see below.
-  const atHome = location.pathname === "/";
   const plans = usePlanData();
   const byId = plans.byId;
   const occupancy = useOccupancy();
@@ -295,23 +290,6 @@ export default function Shelves() {
     >
       <Group justify="space-between">
         <Group gap="sm">
-          {/* No back arrow when this IS the home surface — "back" from the
-              home screen leaves the app. Same rule as the box list. */}
-          {!atHome && (
-            <ActionIcon
-              variant="default"
-              size="xl"
-              radius="xl"
-              onClick={() =>
-                (window.history.state?.idx ?? 0) > 0
-                  ? navigate(-1)
-                  : navigate("/")
-              }
-              aria-label="Back"
-            >
-              <IconArrowLeft />
-            </ActionIcon>
-          )}
           <Title order={3}>Shelves</Title>
         </Group>
         <Group gap="xs">
@@ -349,44 +327,15 @@ export default function Shelves() {
               lands where you're looking — in this floor plan, or on this
               wall — so it shows up here; one made "nowhere in particular"
               would vanish from the drawing. "Inside" can change it. */}
-          <ActionIcon
-            variant="default"
-            size="xl"
+          <Button
             radius="xl"
+            variant="light"
+            leftSection={<IconPlus size={18} />}
             aria-label="Add a place"
             onClick={() => actions.addPlace({ parentId: selected?.id ?? null })}
           >
-            <IconPlus />
-          </ActionIcon>
-          {/* A shelves-home deployment reaches everything from here, so the
-              same three ways on as the box list has. */}
-          <ActionIcon
-            variant="default"
-            size="xl"
-            radius="xl"
-            aria-label="All boxes"
-            onClick={() => navigate("/bins")}
-          >
-            <IconBoxMultiple />
-          </ActionIcon>
-          <ActionIcon
-            variant="default"
-            size="xl"
-            radius="xl"
-            aria-label="Scan"
-            onClick={() => navigate("/scan")}
-          >
-            <IconQrcode />
-          </ActionIcon>
-          <ActionIcon
-            variant="default"
-            size="xl"
-            radius="xl"
-            aria-label="Settings"
-            onClick={() => navigate("/settings")}
-          >
-            <IconSettings />
-          </ActionIcon>
+            Place
+          </Button>
         </Group>
       </Group>
 

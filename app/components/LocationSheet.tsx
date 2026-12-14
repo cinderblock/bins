@@ -211,7 +211,7 @@ export function LocationSheet({
         <Group gap="xs">
           <TextInput
             aria-label="A one-off spot"
-            placeholder="A one-off spot, e.g. on the table"
+            placeholder="e.g. on the desk"
             value={freeform}
             onChange={(e) => setFreeform(e.currentTarget.value)}
             size="lg"

@@ -28,7 +28,6 @@ import type { LabelState, LocationState } from "@shared/reducer";
 import {
   IconArchive,
   IconArchiveOff,
-  IconArrowLeft,
   IconCheck,
   IconCopy,
   IconDeviceMobilePlus,
@@ -279,18 +278,7 @@ export default function Settings() {
       maw={WIDE_MAXW}
       mx="auto"
     >
-      <Group gap="sm">
-        <ActionIcon
-          variant="default"
-          size="xl"
-          radius="xl"
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-        >
-          <IconArrowLeft />
-        </ActionIcon>
-        <Title order={3}>Settings</Title>
-      </Group>
+      <Title order={3}>Settings</Title>
 
       {authDead && (
         <Alert color="red" title="This device was signed out">

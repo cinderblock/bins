@@ -28,18 +28,13 @@ import { notifications } from "@mantine/notifications";
 import { locationLabel } from "@shared/locations";
 import type { BinState } from "@shared/reducer";
 import {
-  IconAdjustments,
   IconArchive,
   IconArchiveOff,
-  IconArrowLeft,
-  IconLayoutGrid,
   IconLock,
   IconMapPin,
   IconPencil,
   IconPlus,
-  IconQrcode,
   IconSearch,
-  IconSettings,
   IconSparkles,
   IconTrash,
 } from "@tabler/icons-react";
@@ -57,6 +52,7 @@ import { LocationSheet } from "~/components/LocationSheet";
 import { useServerDown } from "~/components/NeedsServer";
 import { PhotoImg } from "~/components/PhotoImg";
 import { ResponsiveSheet } from "~/components/ResponsiveSheet";
+import { TAB_BAR_SPACE } from "~/components/TabBar";
 import { setBinLocation } from "~/lib/actions";
 import { forgetAdmin, useAdminPassword } from "~/lib/admin";
 import { type AskKind, useAssistant } from "~/lib/ai";
@@ -106,18 +102,15 @@ export default function Bins() {
   useDocumentTitle("All boxes · bins");
   const navigate = useNavigate();
   const location = useLocation();
-  // This component is BOTH the /bins route and (on browse-home deployments)
-  // the "/" home surface. Test the path, not the deployment setting: /bins
-  // reached from the scanner still wants a working back arrow.
-  const atHome = location.pathname === "/";
   const numbersInternal = useDeployment()?.boxNumbers === "internal";
   const labelById = useLabelMap();
   const sizes = useBoxSizes();
   const sizeById = new Map(sizes.map((s) => [s.id, s]));
   const placeById = usePlaceMap();
 
-  // Search-intent entries (the scanner's magnifier icon, the /search
-  // redirect) land with this state so the keyboard pops immediately.
+  // Search-intent entries (the Search tab, the /search redirect) land with
+  // this state so the keyboard pops immediately — on every arrival, so the
+  // Search tab still focuses the field when this list is already open.
   // Desk mode: a wide screen gets list + detail side by side, so checking a
   // shelf doesn't mean navigating in and out of every box and losing your
   // place. Phones and narrow windows keep the plain list.
@@ -130,6 +123,11 @@ export default function Bins() {
   const focusSearch = Boolean(
     (location.state as { focusSearch?: boolean } | null)?.focusSearch,
   );
+  const searchRef = useRef<HTMLInputElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: location.key marks each arrival
+  useEffect(() => {
+    if (focusSearch) searchRef.current?.focus();
+  }, [focusSearch, location.key]);
 
   const [query, setQuery] = useState("");
   const assistant = useAssistant();
@@ -352,19 +350,6 @@ export default function Bins() {
     >
       <Group justify="space-between">
         <Group gap="sm">
-          {/* No back arrow when this IS the home surface — going "back" from
-              the home screen leaves the app entirely. */}
-          {!atHome && (
-            <ActionIcon
-              variant="default"
-              size="xl"
-              radius="xl"
-              onClick={() => navigate(-1)}
-              aria-label="Back"
-            >
-              <IconArrowLeft />
-            </ActionIcon>
-          )}
           <Title order={3}>{showRetired ? "Retired boxes" : "All boxes"}</Title>
         </Group>
         <Group gap="xs">
@@ -387,57 +372,6 @@ export default function Bins() {
               disabled={serverDown}
             >
               {serverDown ? "New box (server down)" : "New box"}
-            </Button>
-          )}
-          {!selecting && placeById.size > 0 && (
-            <ActionIcon
-              variant="default"
-              size="xl"
-              radius="xl"
-              aria-label="Shelves"
-              onClick={() => navigate("/shelves")}
-            >
-              <IconLayoutGrid />
-            </ActionIcon>
-          )}
-          {/* Settings — and behind it admin, which is where box sizes,
-              shelves and devices are configured. It used to hang off the
-              SCANNER header only, so a deployment that opens on this list
-              had no way to reach any of it. */}
-          {!selecting && (
-            <ActionIcon
-              variant="default"
-              size="xl"
-              radius="xl"
-              aria-label="Settings"
-              onClick={() => navigate("/settings")}
-            >
-              <IconSettings />
-            </ActionIcon>
-          )}
-          {/* One tap straight to admin once it's unlocked: an admin on this
-              screen is usually on their way there. */}
-          {unlocked && !selecting && (
-            <ActionIcon
-              variant="default"
-              size="xl"
-              radius="xl"
-              aria-label="Admin"
-              onClick={() => navigate("/admin")}
-            >
-              <IconAdjustments />
-            </ActionIcon>
-          )}
-          {/* Browse-home deployments open here, so scanning has to be one
-              obvious tap away — opt-in, but never buried. */}
-          {atHome && !selecting && (
-            <Button
-              size="sm"
-              radius="xl"
-              leftSection={<IconQrcode size={18} />}
-              onClick={() => navigate("/scan")}
-            >
-              Scan
             </Button>
           )}
           {/* Retired boxes are a place you go, not clutter in the list.
@@ -486,7 +420,11 @@ export default function Bins() {
         leftSection={<IconSearch size={18} />}
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
+        ref={searchRef}
+        // First arrival: the field mounts after the list loads, past the
+        // effect above, so it takes focus as it appears.
         autoFocus={focusSearch}
+        aria-label="Search boxes"
       />
 
       {/* The typed query doubles as the question, so there is no second text
@@ -797,16 +735,7 @@ export default function Bins() {
                           </ActionIcon>
                         )}
                       </>
-                    ) : (
-                      <ActionIcon
-                        variant="subtle"
-                        color="red"
-                        aria-label={`Retire ${boxTitle(bin, numbersInternal)}`}
-                        onClick={() => void setStatus(bin.id, "retire")}
-                      >
-                        <IconArchive size={18} />
-                      </ActionIcon>
-                    )}
+                    ) : null}
                   </Group>
                 )}
               </Group>
@@ -851,7 +780,7 @@ export default function Bins() {
       gap="md"
       wrap="nowrap"
       p="md"
-      style={{ height: "100dvh" }}
+      style={{ height: `calc(100dvh - ${TAB_BAR_SPACE})` }}
     >
       <div
         style={{

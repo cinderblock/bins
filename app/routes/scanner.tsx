@@ -11,7 +11,6 @@
  */
 import {
   ActionIcon,
-  Badge,
   Button,
   Divider,
   Group,
@@ -24,7 +23,6 @@ import { useDocumentTitle, useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import type { BinState } from "@shared/reducer";
 import {
-  IconBoxMultiple,
   IconBulb,
   IconBulbOff,
   IconCamera,
@@ -32,16 +30,15 @@ import {
   IconInfoCircle,
   IconPackageImport,
   IconSearch,
-  IconSettings,
 } from "@tabler/icons-react";
 import { BarcodeDetector, prepareZXingModule } from "barcode-detector/ponyfill";
-import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import wasmUrl from "zxing-wasm/reader/zxing_reader.wasm?url";
 import { BindStickerSheet } from "~/components/BindStickerSheet";
 import { BinPeek } from "~/components/BinPeek";
 import { PutawayBar } from "~/components/PutawayBar";
+import { TAB_BAR_SPACE } from "~/components/TabBar";
 import { addPhoto, recordSighting, setBinLocation } from "~/lib/actions";
 import {
   boxPath,
@@ -72,7 +69,7 @@ import {
   useRecentPlaceIds,
 } from "~/lib/putaway";
 import { captureErrorMessage } from "~/lib/storage";
-import { DESKTOP_MEDIA, PAGE_MAXW, TOUCH_TARGET } from "~/lib/ui";
+import { DESKTOP_MEDIA, PAGE_MAXW } from "~/lib/ui";
 import { photoSavedWithUndo } from "~/lib/undo";
 
 // Self-host the ponyfill's wasm: the default fetches from a CDN at runtime,
@@ -421,8 +418,14 @@ export default function Scanner() {
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#000" }}>
-      {/* biome-ignore lint/a11y/useMediaCaption: live camera viewfinder */}
+    // Stops at the tab bar rather than running under it.
+    <div
+      style={{
+        position: "fixed",
+        inset: `0 0 ${TAB_BAR_SPACE} 0`,
+        background: "#000",
+      }}
+    >
       <video
         ref={videoRef}
         playsInline
@@ -430,8 +433,10 @@ export default function Scanner() {
         style={{ width: "100%", height: "100%", objectFit: "cover" }}
       />
 
-      {/* Reticle */}
-      {scanning && (
+      {/* Reticle — not over a camera that never started: a frame with
+          nothing in it reads as "point it here" when there is nothing to
+          point. */}
+      {scanning && !cameraError && (
         <div
           style={{
             position: "absolute",
@@ -591,7 +596,6 @@ export default function Scanner() {
           left: 0,
           right: 0,
           padding: 12,
-          paddingBottom: "calc(12px + env(safe-area-inset-bottom))",
           background: "linear-gradient(transparent, rgba(0,0,0,0.7))",
         }}
       >
@@ -654,40 +658,6 @@ export default function Scanner() {
               )}
             </Group>
           )}
-
-          {/* Labelled, not three bare circles. Nobody should have to decode
-              a glyph to find the box list, and a hover tooltip is invisible
-              on the phone this is used from. */}
-          <Group justify="center" gap="xs" grow>
-            <Button
-              component={Link}
-              to="/bins"
-              variant="default"
-              size="md"
-              leftSection={<IconBoxMultiple size={18} />}
-            >
-              All boxes
-            </Button>
-            <Button
-              component={Link}
-              to="/bins"
-              state={{ focusSearch: true }}
-              variant="default"
-              size="md"
-              leftSection={<IconSearch size={18} />}
-            >
-              Search
-            </Button>
-            <Button
-              component={Link}
-              to="/settings"
-              variant="default"
-              size="md"
-              leftSection={<IconSettings size={18} />}
-            >
-              Settings
-            </Button>
-          </Group>
         </div>
       </div>
 
