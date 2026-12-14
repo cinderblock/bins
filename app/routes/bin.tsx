@@ -440,10 +440,28 @@ export default function BinPage() {
             <IconMapPin size={16} style={{ opacity: 0.6 }} />
             {(() => {
               const where = describeBinLocationLong(bin, placeById);
-              return (
-                <Text size="sm" c={where ? undefined : "dimmed"}>
+              const text = (
+                <Text
+                  size="sm"
+                  c={where ? undefined : "dimmed"}
+                  td={where ? undefined : "underline"}
+                >
                   {where ?? "no location set"}
                 </Text>
+              );
+              // Same rule as the Location button below.
+              if (bin.status === "deleted") return text;
+              // The line that says where it is is where people tap to change
+              // it; the Location button below does the same.
+              return (
+                <UnstyledButton
+                  onClick={() => setLocationOpen(true)}
+                  aria-label={
+                    where ? `Location: ${where}. Change` : "Set location"
+                  }
+                >
+                  {text}
+                </UnstyledButton>
               );
             })()}
             {bin.lastSeenAt != null && (

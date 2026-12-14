@@ -47,6 +47,7 @@ import type { BinState } from "@shared/reducer";
 import {
   IconClipboard,
   IconInfoCircle,
+  IconMapPin,
   IconPhotoUp,
   IconPrinter,
   IconSparkles,
@@ -58,11 +59,17 @@ import { FillLevelInput } from "~/components/FillLevel";
 import { LabelChips } from "~/components/LabelChips";
 import { LabelPreview } from "~/components/LabelPreview";
 import { LabelPrintSheet } from "~/components/LabelSheet.print";
+import { type LocationChoice, LocationSheet } from "~/components/LocationSheet";
 import { NeedsServer, useServerDown } from "~/components/NeedsServer";
 import { PhotoImg } from "~/components/PhotoImg";
 import { SizePicker } from "~/components/SizePicker";
 import { WeightInput } from "~/components/WeightInput";
-import { claimBin, setBinFields, setBinLabel } from "~/lib/actions";
+import {
+  claimBin,
+  setBinFields,
+  setBinLabel,
+  setBinLocation,
+} from "~/lib/actions";
 import { apiJson } from "~/lib/api";
 import { type BoxRef, boxPath, useBoxNumbersInternal } from "~/lib/boxRef";
 import { useBoxSizes } from "~/lib/boxSizes";
@@ -81,6 +88,7 @@ import {
   previewCut,
   removeLabelDrawing,
 } from "~/lib/labelArt";
+import { describeBinLocationLong, usePlaceMap } from "~/lib/places";
 import { syncNow } from "~/lib/sync";
 
 type Candidate = {
@@ -178,6 +186,15 @@ export function LabelStudio({
   const [weightGrams, setWeightGrams] = useState<number | null>(
     bin?.weightGrams ?? null,
   );
+  // Where a NEW box will live, written on save. Someone making a box is
+  // usually standing where it goes; the box page has its own picker after.
+  const [where, setWhere] = useState<LocationChoice | null>(null);
+  const [whereOpen, setWhereOpen] = useState(false);
+  const placeById = usePlaceMap();
+  const whereFields =
+    where && "locationId" in where
+      ? { locationId: where.locationId, slot: where.slot, locationName: null }
+      : { locationId: null, slot: null, locationName: where?.name ?? null };
 
   // --- what it shows -------------------------------------------------------
   const [artPrompt, setArtPrompt] = useState(bin?.artPrompt ?? "");
@@ -229,6 +246,7 @@ export function LabelStudio({
     labelArtHash: bin?.labelArtHash ?? null,
   });
   const writtenLabelsRef = useRef<Set<string>>(new Set(bin?.labelIds ?? []));
+  const writtenWhereRef = useRef<LocationChoice | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -391,6 +409,15 @@ export function LabelStudio({
       for (const id of writtenLabelsRef.current)
         if (!labels.has(id)) await setBinLabel(target.id, id, false);
       writtenLabelsRef.current = new Set(labels);
+    }
+    if (where && where !== writtenWhereRef.current) {
+      await setBinLocation(
+        target.id,
+        "locationId" in where
+          ? { locationId: where.locationId, slot: where.slot }
+          : where.name,
+      );
+      writtenWhereRef.current = where;
     }
     await syncNow();
     return target;
@@ -1039,6 +1066,31 @@ export function LabelStudio({
       )}
 
       <Divider label="About the box" labelPosition="center" />
+      {mode === "new" && (
+        <div>
+          <Text size="sm" fw={500} mb={4}>
+            Where it lives
+          </Text>
+          <Button
+            variant="default"
+            fullWidth
+            justify="flex-start"
+            leftSection={<IconMapPin size={16} />}
+            onClick={() => setWhereOpen(true)}
+          >
+            {describeBinLocationLong(whereFields, placeById) ?? "Pick a place"}
+          </Button>
+          <LocationSheet
+            bin={{ id: box?.id ?? -1, ...whereFields }}
+            opened={whereOpen}
+            onClose={() => setWhereOpen(false)}
+            // "Clear location" on a box with none yet just means none.
+            onChoose={(choice) =>
+              setWhere("name" in choice && choice.name === null ? null : choice)
+            }
+          />
+        </div>
+      )}
       <SizePicker
         sizes={sizes}
         value={sizeId}

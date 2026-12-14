@@ -180,6 +180,25 @@ export async function createPlace(
   return { id, name: trimmed };
 }
 
+/**
+ * What the next shelf in a column is probably called: "D6" after D0…D5. A
+ * suggestion to type over, so it only guesses when every name agrees on one
+ * prefix followed by a number; anything else gets "".
+ */
+export function nextShelfName(names: readonly string[]): string {
+  let prefix: string | null = null;
+  let max = -1;
+  for (const name of names) {
+    const m = name.trim().match(/^(.*?)(\d+)$/);
+    if (!m) return "";
+    const [, head = "", digits = ""] = m;
+    if (prefix === null) prefix = head;
+    else if (head !== prefix) return "";
+    max = Math.max(max, Number(digits));
+  }
+  return prefix === null ? "" : `${prefix}${max + 1}`;
+}
+
 /** Slot names of a place, or [] when it has no grid. */
 export function placeSlots(place: LocationState): string[] {
   return slotNames(place);

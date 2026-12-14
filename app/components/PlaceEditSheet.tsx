@@ -43,9 +43,13 @@ type Draft = {
   code: string;
 };
 
-function draftOf(place: LocationState | null, parentId: string | null): Draft {
+function draftOf(
+  place: LocationState | null,
+  parentId: string | null,
+  name: string,
+): Draft {
   return {
-    name: place?.name ?? "",
+    name: place?.name ?? name,
     parentId: place ? place.parentId : parentId,
     grid: place != null && place.cols != null && place.rows != null,
     cols: place?.cols ?? 3,
@@ -60,18 +64,21 @@ export function PlaceEditSheet({
   place,
   /** Where a NEW place lands — "add a shelf" from inside a bay knows this. */
   defaultParentId = null,
+  /** A NEW place's suggested name, e.g. "D6" on top of D0…D5. */
+  defaultName = "",
   opened,
   onClose,
 }: {
   place: LocationState | null;
   defaultParentId?: string | null;
+  defaultName?: string;
   opened: boolean;
   onClose: () => void;
 }) {
   const byId = usePlaceMap();
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(() =>
-    draftOf(place, defaultParentId),
+    draftOf(place, defaultParentId, defaultName),
   );
   const [busy, setBusy] = useState(false);
   // Removing a plan throws away a drawn outline; the first tap only arms it.
@@ -99,8 +106,8 @@ export function PlaceEditSheet({
   // biome-ignore lint/correctness/useExhaustiveDependencies: seed on open / target change
   useEffect(() => {
     if (!opened) return;
-    setDraft(draftOf(place, defaultParentId));
-  }, [opened, place?.id, defaultParentId]);
+    setDraft(draftOf(place, defaultParentId, defaultName));
+  }, [opened, place?.id, defaultParentId, defaultName]);
 
   // Two shelves answering to one sticker is ambiguous, and the reducer can't
   // refuse it without becoming order-dependent (shared/ops.ts), so this is
@@ -177,7 +184,12 @@ export function PlaceEditSheet({
         <TextInput
           label="Name"
           placeholder="e.g. H4"
-          autoFocus={!place}
+          // The sheet's focus trap otherwise lands on its close button.
+          data-autofocus={!place || undefined}
+          // A suggested name ("D6") is a guess: typing replaces it.
+          onFocus={(e) => {
+            if (!place) e.currentTarget.select();
+          }}
           value={draft.name}
           onChange={(e) => {
             // Read it now: React may run the updater after the event has

@@ -9,7 +9,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { LocationState } from "@shared/reducer";
-import { codeOwners, findPlaceByCode } from "./places";
+import { codeOwners, findPlaceByCode, nextShelfName } from "./places";
 
 function place(
   id: string,
@@ -72,5 +72,18 @@ describe("findPlaceByCode", () => {
     expect(hit.ambiguous).toBe(true);
     // ...and the builder can name the shelves that clash.
     expect(codeOwners(byId).get("h4k9")?.length).toBe(2);
+  });
+});
+
+describe("nextShelfName", () => {
+  test("continues a numbered column", () => {
+    expect(nextShelfName(["D0", "D1", "D5"])).toBe("D6");
+    expect(nextShelfName(["Y0"])).toBe("Y1");
+    expect(nextShelfName(["Shelf 9"])).toBe("Shelf 10");
+  });
+  test("doesn't guess when the names disagree", () => {
+    expect(nextShelfName([])).toBe("");
+    expect(nextShelfName(["D0", "E1"])).toBe("");
+    expect(nextShelfName(["D0", "Top"])).toBe("");
   });
 });

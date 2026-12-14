@@ -182,6 +182,7 @@ export function FloorPlanView({
     bayId: string | null;
   } | null>(null);
   const [editPlace, setEditPlace] = useState<LocationState | null>(null);
+  const [addingPlace, setAddingPlace] = useState(false);
 
   // ── Drafts: what the drawing shows ahead of the replica ──
   const [layoutDrafts, setLayoutDrafts] = useState<
@@ -763,6 +764,7 @@ export function FloorPlanView({
       setLandmark={setLandmark}
       remove={remove}
       onEditPlace={setEditPlace}
+      onAddPlace={() => setAddingPlace(true)}
       onOpenPlace={onOpenPlace}
     />
   ) : (
@@ -856,6 +858,12 @@ export function FloorPlanView({
         place={editPlace}
         opened={editPlace !== null}
         onClose={() => setEditPlace(null)}
+      />
+      <PlaceEditSheet
+        place={null}
+        defaultParentId={space.id}
+        opened={addingPlace}
+        onClose={() => setAddingPlace(false)}
       />
     </Stack>
   );
@@ -1072,6 +1080,7 @@ function EditorPanel({
   setLandmark,
   remove,
   onEditPlace,
+  onAddPlace,
   onOpenPlace,
 }: {
   space: LocationState;
@@ -1096,6 +1105,7 @@ function EditorPanel({
   setLandmark: (next: Landmark | null, id: string) => PlacePlan;
   remove: (sel: Selection) => void;
   onEditPlace: (p: LocationState) => void;
+  onAddPlace: () => void;
   onOpenPlace: (id: string) => void;
 }) {
   const scaled = plan.scaled;
@@ -1178,10 +1188,18 @@ function EditorPanel({
         )}
         {childrenIn(data.index, space.id).length === 0 && (
           <Text size="xs" c="dimmed">
-            Nothing is inside {space.name} yet. Put walls or bays in it with the
-            place editor's “Inside” field.
+            Nothing is inside {space.name} yet.
           </Text>
         )}
+        <Button
+          size="xs"
+          variant="default"
+          mt={6}
+          leftSection={<IconPlus size={14} />}
+          onClick={onAddPlace}
+        >
+          Add a wall or bay in {space.name}
+        </Button>
       </Paper>
 
       <Paper p="sm" radius="md" withBorder>

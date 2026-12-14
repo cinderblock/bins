@@ -39,14 +39,26 @@ import {
   usePlaceMap,
 } from "~/lib/places";
 
+/** An answer to "where is this box": a place (and slot), or a typed name. */
+export type LocationChoice =
+  | { locationId: string; slot: string | null; label: string }
+  | { name: string | null };
+
 export function LocationSheet({
   bin,
   opened,
   onClose,
+  onChoose,
 }: {
   bin: Pick<BinState, "id" | "locationName" | "locationId" | "slot">;
   opened: boolean;
   onClose: () => void;
+  /**
+   * Hand the answer back instead of writing it — for a box that doesn't
+   * exist yet (the new-box studio writes it on save). A place made from
+   * "New place" is still created at once: it's a place, not the answer.
+   */
+  onChoose?: (choice: LocationChoice) => void;
 }) {
   const byId = usePlaceMap();
   const occupancy = useOccupancy();
@@ -63,11 +75,12 @@ export function LocationSheet({
     setFreeform("");
   }, [opened]);
 
-  async function place(
-    target:
-      | { locationId: string; slot: string | null; label: string }
-      | { name: string | null },
-  ) {
+  async function place(target: LocationChoice) {
+    if (onChoose) {
+      onChoose(target);
+      onClose();
+      return;
+    }
     if ("locationId" in target) {
       await setBinLocation(bin.id, {
         locationId: target.locationId,

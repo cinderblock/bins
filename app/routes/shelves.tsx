@@ -62,9 +62,20 @@ import { boxPath, boxTitle, useBoxNumbersInternal } from "~/lib/boxRef";
 import { useBoxSizes } from "~/lib/boxSizes";
 import { db } from "~/lib/db";
 import { usePlanData } from "~/lib/floorplan";
-import { childrenOf, isGrid, placeSlots, useOccupancy } from "~/lib/places";
+import {
+  childrenOf,
+  isGrid,
+  nextShelfName,
+  placeSlots,
+  useOccupancy,
+} from "~/lib/places";
 import { SizeIcon } from "~/lib/sizeIcons";
-import { HOVER_ACTIONS, HOVER_ONLY, HOVER_PARENT } from "~/lib/ui";
+import {
+  HOVER_ACTIONS,
+  HOVER_ONLY,
+  HOVER_PARENT,
+  TOUCH_TARGET,
+} from "~/lib/ui";
 
 /** Height of one shelf unit in the drawing, px. */
 const UNIT = 92;
@@ -79,6 +90,12 @@ const POINTED_RING = "0 0 0 3px var(--mantine-color-yellow-5)";
  */
 type WallActions = {
   unlocked: boolean;
+  /**
+   * Make a new place under `parentId`. Not admin-gated: members already make
+   * places from the location sheet, the move sheet and Settings, and the
+   * wall is where someone standing at a new shelf looks first.
+   */
+  addPlace: (parentId: string | null, name?: string) => void;
   editPlace: (place: LocationState) => void;
   editBin: (bin: BinState) => void;
   moveBin: (bin: BinState) => void;
@@ -147,6 +164,9 @@ export default function Shelves() {
         .find((p) => spaces.some((s) => s.id === p.id))
     : undefined;
 
+  // Places that exist but draw as neither a map nor a wall.
+  const undrawn = [...byId.values()].filter((p) => !p.archived).sort(byLabel);
+
   const findId = Number(params.get("find")) || null;
   const findBin = useLiveQuery(
     async () => (findId ? await db.bins.get(findId) : undefined),
@@ -173,14 +193,14 @@ export default function Shelves() {
   }
   const [newSpace, setNewSpace] = useState(false);
 
-  // The edit surfaces, opened from something on the wall (or, for a new
-  // place, from the empty state when there is no wall yet).
-  // `newPlace` is separate from `editPlace` so "add" and "edit" can't be
-  // confused for one another when both are null.
+  // The edit surfaces, opened from something on the wall. `newPlace` is
+  // separate from `editPlace` so "add" and "edit" can't be confused for one
+  // another; it carries where the new place goes and a suggested name.
   const [editPlace, setEditPlace] = useState<LocationState | null>(null);
-  const [newPlaceUnder, setNewPlaceUnder] = useState<string | null | undefined>(
-    undefined,
-  );
+  const [newPlace, setNewPlace] = useState<{
+    parentId: string | null;
+    name: string;
+  } | null>(null);
   const [editBin, setEditBin] = useState<BinState | null>(null);
   const [moveBin, setMoveBin] = useState<BinState | null>(null);
   const [fill, setFill] = useState<{
@@ -204,6 +224,7 @@ export default function Shelves() {
 
   const actions: WallActions = {
     unlocked,
+    addPlace: (parentId, name = "") => setNewPlace({ parentId, name }),
     editPlace: setEditPlace,
     editBin: setEditBin,
     moveBin: setMoveBin,
@@ -225,6 +246,11 @@ export default function Shelves() {
     const shelves = childrenOf(byId, bay.id);
     if (shelves.length > 0)
       columns.push({ place: bay, name: bay.name, shelves });
+    // A plain place with nothing in it yet is a bay waiting for its first
+    // shelf (or a spot on the floor): its own column, so "+ Shelf" over it
+    // goes INTO it. Gridded ones are shelves, and stand together below.
+    else if (!isGrid(bay))
+      columns.push({ place: bay, name: bay.name, shelves: [bay] });
     else loose.push(bay);
   }
   if (loose.length > 0)
@@ -294,6 +320,24 @@ export default function Shelves() {
               w={200}
             />
           )}
+          {/* Top right is where "add" lives in every other app. A new place
+              lands where you're looking: in this floor plan, or in the
+              space this wall stands in. The sheet's "Inside" can change it. */}
+          <ActionIcon
+            variant="default"
+            size="xl"
+            radius="xl"
+            aria-label="Add a place"
+            onClick={() =>
+              actions.addPlace(
+                selectedIsSpace && selected
+                  ? selected.id
+                  : (homeSpace?.id ?? null),
+              )
+            }
+          >
+            <IconPlus />
+          </ActionIcon>
           {/* A shelves-home deployment reaches everything from here, so the
               same three ways on as the box list has. */}
           <ActionIcon
@@ -326,10 +370,6 @@ export default function Shelves() {
         </Group>
       </Group>
 
-      {/* Places change rarely — a wall is set up once and then lived in —
-          so adding one is offered only here, where there is nothing to draw.
-          Once a wall exists, new places come from Settings or the admin
-          shelf builder, not from a button in the header of every visit. */}
       {/* Several walls and nowhere to say how they stand relative to each
           other: the one moment the floor plan is worth offering unasked.
           Once any space exists, new ones come from the place editor. */}
@@ -380,23 +420,58 @@ export default function Shelves() {
 
       {!selected && (
         <Stack gap="sm" align="flex-start">
+          {/* Places can exist and still draw nothing — a plain "Y0" with no
+              grid and nothing inside. Saying "no shelves" while hiding them
+              is how someone ends up making Y0 twice. */}
           <Text c="dimmed">
-            No shelves to draw yet.{" "}
-            {unlocked
-              ? "Start with one place here, or build a whole bay in Admin › Places."
-              : "An admin sets up bays and shelves under Admin › Places."}
+            {undrawn.length === 0
+              ? "No places yet."
+              : "Nothing to draw yet. A wall appears once a bay has shelves in it, or a shelf has numbered slots."}
+            {unlocked &&
+              " A whole bay of numbered shelves is quickest from Admin › Places."}
           </Text>
-          {unlocked && (
-            <Button
-              size="sm"
-              radius="xl"
-              variant="light"
-              leftSection={<IconPlus size={18} />}
-              onClick={() => setNewPlaceUnder(null)}
-            >
-              Add a place
-            </Button>
+          {undrawn.length > 0 && (
+            <Group gap={6}>
+              {undrawn.map((p) =>
+                unlocked ? (
+                  <Button
+                    key={p.id}
+                    size="compact-sm"
+                    variant="default"
+                    rightSection={<IconPencil size={12} />}
+                    onClick={() => setEditPlace(p)}
+                  >
+                    {locationLabel(byId, p.id) || p.name}
+                  </Button>
+                ) : (
+                  <Badge
+                    key={p.id}
+                    variant="outline"
+                    color="gray"
+                    style={{ textTransform: "none" }}
+                  >
+                    {locationLabel(byId, p.id) || p.name}
+                  </Badge>
+                ),
+              )}
+            </Group>
           )}
+          <Button
+            size="sm"
+            radius="xl"
+            variant="light"
+            leftSection={<IconPlus size={18} />}
+            onClick={() =>
+              actions.addPlace(
+                null,
+                nextShelfName(
+                  undrawn.filter((p) => !p.parentId).map((p) => p.name),
+                ),
+              )
+            }
+          >
+            Add a place
+          </Button>
         </Stack>
       )}
 
@@ -411,6 +486,23 @@ export default function Shelves() {
                 gap={6}
                 style={{ flexShrink: 0 }}
               >
+                {/* On top, because a new shelf numbers after the others and
+                    the drawing stands bottom-up. */}
+                <AddTile
+                  label={`Add a shelf${column.name ? ` to ${column.name}` : ""}`}
+                  onClick={() => {
+                    const parentId = shelfParentOf(column);
+                    actions.addPlace(
+                      parentId,
+                      parentId === column.place?.id &&
+                        column.shelves[0]?.id === parentId
+                        ? `${column.name}0`
+                        : nextShelfName(column.shelves.map((s) => s.name)),
+                    );
+                  }}
+                >
+                  Shelf
+                </AddTile>
                 {/* Top shelf first: the drawing stands the way the wall does. */}
                 {[...column.shelves].reverse().map((shelf) => (
                   <Shelf
@@ -449,6 +541,20 @@ export default function Shelves() {
                 </Group>
               </Stack>
             ))}
+            {root && planKind(plans.index, root) === "wall" && (
+              <AddTile
+                label={`Add a bay to ${root.name}`}
+                height={UNIT}
+                onClick={() =>
+                  actions.addPlace(
+                    root.id,
+                    nextShelfName(bays.map((b) => b.name)),
+                  )
+                }
+              >
+                Bay
+              </AddTile>
+            )}
           </Group>
         </div>
       )}
@@ -519,9 +625,10 @@ export default function Shelves() {
       />
       <PlaceEditSheet
         place={null}
-        defaultParentId={newPlaceUnder ?? null}
-        opened={newPlaceUnder !== undefined}
-        onClose={() => setNewPlaceUnder(undefined)}
+        defaultParentId={newPlace?.parentId ?? null}
+        defaultName={newPlace?.name ?? ""}
+        opened={newPlace !== null}
+        onClose={() => setNewPlace(null)}
       />
       {editBin && (
         <BoxQuickEdit bin={editBin} onClose={() => setEditBin(null)} />
@@ -537,6 +644,51 @@ export default function Shelves() {
         />
       )}
     </Stack>
+  );
+}
+
+/**
+ * Where a new shelf in this column goes: into the column's bay — unless the
+ * column IS one gridded shelf standing alone, whose new neighbour is a
+ * sibling, not something nested inside it.
+ */
+function shelfParentOf(column: {
+  place: LocationState | null;
+  shelves: LocationState[];
+}): string | null {
+  const { place } = column;
+  const alone =
+    column.shelves.length === 1 && column.shelves[0]?.id === place?.id;
+  if (alone && place && isGrid(place)) return place.parentId ?? null;
+  return place?.id ?? null;
+}
+
+/** A dashed "+ add" target that sits in the drawing where the new thing will. */
+function AddTile({
+  label,
+  height,
+  onClick,
+  children,
+}: {
+  /** The full words for screen readers, e.g. "Add a shelf to D". */
+  label: string;
+  height?: number;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <Button
+      variant="default"
+      color="gray"
+      size="compact-sm"
+      leftSection={<IconPlus size={14} />}
+      aria-label={label}
+      onClick={onClick}
+      h={height ?? TOUCH_TARGET}
+      style={{ borderStyle: "dashed", flexShrink: 0 }}
+    >
+      {children}
+    </Button>
   );
 }
 
