@@ -48,7 +48,7 @@ import { Link } from "react-router";
 import { PlaceEditSheet } from "~/components/PlaceEditSheet";
 import { archiveLocation, upsertLocation } from "~/lib/actions";
 import { db } from "~/lib/db";
-import { childrenOf } from "~/lib/places";
+import { childrenOf, type PlaceMap } from "~/lib/places";
 
 export function ShelfBuilder() {
   const locations = useLiveQuery(
@@ -262,17 +262,26 @@ function defaultRows(from: number, to: number): ShelfRow[] {
  * "Same as" copies an existing bay's shelves as the starting table, which is
  * how the second through twelfth bays of a wall take one tap each.
  */
-function BayBuilder({
+export function BayBuilder({
   locations,
   byId,
   onClose,
+  defaultParentId = null,
+  inSheet = false,
 }: {
   locations: LocationState[];
-  byId: Map<string, LocationState>;
+  byId: PlaceMap;
   onClose: () => void;
+  /** Where the bay goes: the wall "+ Bay" was tapped on, say. */
+  defaultParentId?: string | null;
+  /**
+   * Inside a sheet (the Shelves page) rather than this card: the sheet has
+   * the title, and building one bay is the whole errand, so it closes.
+   */
+  inSheet?: boolean;
 }) {
   const [name, setName] = useState("");
-  const [parentId, setParentId] = useState<string | null>(null);
+  const [parentId, setParentId] = useState<string | null>(defaultParentId);
   const [from, setFrom] = useState(0);
   const [to, setTo] = useState(5);
   const [rows, setRows] = useState<ShelfRow[]>(defaultRows(0, 5));
@@ -357,6 +366,7 @@ function BayBuilder({
         color: "green",
       });
       setName("");
+      if (inSheet) onClose();
     } finally {
       setBusy(false);
     }
@@ -366,147 +376,148 @@ function BayBuilder({
     .filter((l) => !l.archived)
     .map((l) => ({ value: l.id, label: locationLabel(byId, l.id) || l.name }));
 
-  return (
-    <Paper p="sm" radius="md" withBorder>
-      <Stack gap="xs">
+  const body = (
+    <Stack gap="xs">
+      {!inSheet && (
         <Text fw={600} size="sm">
           Add a bay of shelves
         </Text>
-        <Text size="xs" c="dimmed">
-          A bay is one column of numbered shelves. Shelf names are the bay name
-          plus the number, so bay "D" with shelves 0–5 makes D0 … D5, numbered
-          from the bottom.
-        </Text>
-        <Group grow>
-          <TextInput
-            label="Bay name"
-            placeholder="e.g. D"
-            value={name}
-            onChange={(e) => setName(e.currentTarget.value)}
-          />
+      )}
+      <Text size="xs" c="dimmed">
+        A bay is one column of numbered shelves. Shelf names are the bay name
+        plus the number, so bay "D" with shelves 0–5 makes D0 … D5, numbered
+        from the bottom.
+      </Text>
+      <Group grow>
+        <TextInput
+          label="Bay name"
+          placeholder="e.g. D"
+          value={name}
+          onChange={(e) => setName(e.currentTarget.value)}
+        />
+        <Select
+          label="Inside"
+          placeholder="Nowhere in particular"
+          data={parentOptions}
+          value={parentId}
+          onChange={setParentId}
+          clearable
+          searchable
+        />
+      </Group>
+      <Group grow>
+        <NumberInput
+          label="Bottom shelf number"
+          min={0}
+          max={99}
+          value={from}
+          onChange={(v) => resize(Math.min(Number(v) || 0, to), to)}
+        />
+        <NumberInput
+          label="Top shelf number"
+          min={0}
+          max={99}
+          value={to}
+          onChange={(v) => resize(from, Math.max(Number(v) || 0, from))}
+        />
+        {bays.length > 0 && (
           <Select
-            label="Inside"
-            placeholder="Nowhere in particular"
-            data={parentOptions}
-            value={parentId}
-            onChange={setParentId}
+            label="Same shelves as"
+            placeholder="an existing bay"
+            data={bays.map((b) => ({ value: b.id, label: b.name }))}
+            onChange={copyFrom}
             clearable
-            searchable
           />
-        </Group>
-        <Group grow>
-          <NumberInput
-            label="Bottom shelf number"
-            min={0}
-            max={99}
-            value={from}
-            onChange={(v) => resize(Math.min(Number(v) || 0, to), to)}
-          />
-          <NumberInput
-            label="Top shelf number"
-            min={0}
-            max={99}
-            value={to}
-            onChange={(v) => resize(from, Math.max(Number(v) || 0, from))}
-          />
-          {bays.length > 0 && (
-            <Select
-              label="Same shelves as"
-              placeholder="an existing bay"
-              data={bays.map((b) => ({ value: b.id, label: b.name }))}
-              onChange={copyFrom}
-              clearable
-            />
-          )}
-        </Group>
-        <Table withRowBorders={false} verticalSpacing={2}>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Shelf</Table.Th>
-              <Table.Th>Slots</Table.Th>
-              <Table.Th>Across</Table.Th>
-              <Table.Th>Stacked</Table.Th>
-              <Table.Th>Height</Table.Th>
+        )}
+      </Group>
+      <Table withRowBorders={false} verticalSpacing={2}>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Shelf</Table.Th>
+            <Table.Th>Slots</Table.Th>
+            <Table.Th>Across</Table.Th>
+            <Table.Th>Stacked</Table.Th>
+            <Table.Th>Height</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {[...rows].reverse().map((row) => (
+            <Table.Tr key={row.number}>
+              <Table.Td>
+                <Text size="sm" fw={600}>
+                  {name.trim() || "?"}
+                  {row.number}
+                </Text>
+              </Table.Td>
+              <Table.Td>
+                <Checkbox
+                  checked={row.grid}
+                  onChange={(e) =>
+                    update(row.number, { grid: e.currentTarget.checked })
+                  }
+                  aria-label="Holds boxes in numbered slots"
+                />
+              </Table.Td>
+              <Table.Td>
+                <NumberInput
+                  size="xs"
+                  min={1}
+                  max={64}
+                  w={64}
+                  disabled={!row.grid}
+                  value={row.cols}
+                  onChange={(v) => update(row.number, { cols: Number(v) || 1 })}
+                />
+              </Table.Td>
+              <Table.Td>
+                <NumberInput
+                  size="xs"
+                  min={1}
+                  max={64}
+                  w={64}
+                  disabled={!row.grid}
+                  value={row.rows}
+                  onChange={(v) => update(row.number, { rows: Number(v) || 1 })}
+                />
+              </Table.Td>
+              <Table.Td>
+                <NumberInput
+                  size="xs"
+                  min={1}
+                  max={8}
+                  w={64}
+                  value={row.span}
+                  onChange={(v) => update(row.number, { span: Number(v) || 1 })}
+                />
+              </Table.Td>
             </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {[...rows].reverse().map((row) => (
-              <Table.Tr key={row.number}>
-                <Table.Td>
-                  <Text size="sm" fw={600}>
-                    {name.trim() || "?"}
-                    {row.number}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  <Checkbox
-                    checked={row.grid}
-                    onChange={(e) =>
-                      update(row.number, { grid: e.currentTarget.checked })
-                    }
-                    aria-label="Holds boxes in numbered slots"
-                  />
-                </Table.Td>
-                <Table.Td>
-                  <NumberInput
-                    size="xs"
-                    min={1}
-                    max={64}
-                    w={64}
-                    disabled={!row.grid}
-                    value={row.cols}
-                    onChange={(v) =>
-                      update(row.number, { cols: Number(v) || 1 })
-                    }
-                  />
-                </Table.Td>
-                <Table.Td>
-                  <NumberInput
-                    size="xs"
-                    min={1}
-                    max={64}
-                    w={64}
-                    disabled={!row.grid}
-                    value={row.rows}
-                    onChange={(v) =>
-                      update(row.number, { rows: Number(v) || 1 })
-                    }
-                  />
-                </Table.Td>
-                <Table.Td>
-                  <NumberInput
-                    size="xs"
-                    min={1}
-                    max={8}
-                    w={64}
-                    value={row.span}
-                    onChange={(v) =>
-                      update(row.number, { span: Number(v) || 1 })
-                    }
-                  />
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-        <Text size="xs" c="dimmed">
-          Top shelf first, like the wall. "Stacked" is how many boxes sit on top
-          of each other; "Height" only changes the drawing.
-        </Text>
-        <Group justify="space-between">
-          <Button variant="subtle" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            leftSection={<IconPlus size={16} />}
-            loading={busy}
-            disabled={!name.trim() || rows.length === 0}
-            onClick={() => void build()}
-          >
-            Add {rows.length} shelves
-          </Button>
-        </Group>
-      </Stack>
+          ))}
+        </Table.Tbody>
+      </Table>
+      <Text size="xs" c="dimmed">
+        Top shelf first, like the wall. "Stacked" is how many boxes sit on top
+        of each other; "Height" only changes the drawing.
+      </Text>
+      <Group justify="space-between">
+        <Button variant="subtle" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          leftSection={<IconPlus size={16} />}
+          loading={busy}
+          disabled={!name.trim() || rows.length === 0}
+          onClick={() => void build()}
+        >
+          Add {rows.length} shelves
+        </Button>
+      </Group>
+    </Stack>
+  );
+  return inSheet ? (
+    body
+  ) : (
+    <Paper p="sm" radius="md" withBorder>
+      {body}
     </Paper>
   );
 }

@@ -56,6 +56,7 @@ import { NewSpaceSheet } from "~/components/NewSpaceSheet";
 import { PhotoImg } from "~/components/PhotoImg";
 import { PlaceEditSheet } from "~/components/PlaceEditSheet";
 import { ResponsiveSheet } from "~/components/ResponsiveSheet";
+import { BayBuilder } from "~/components/ShelfBuilder";
 import { setBinLocation } from "~/lib/actions";
 import { useAdminPassword } from "~/lib/admin";
 import { boxPath, boxTitle, useBoxNumbersInternal } from "~/lib/boxRef";
@@ -93,7 +94,7 @@ type NewPlace = {
   parentId: string | null;
   /** A suggested name to type over, e.g. "D3" on top of D0–D2. */
   name?: string;
-  kind?: "place" | "shelf" | "bay";
+  kind?: "place" | "shelf";
   /** The grid a new shelf starts with: the one on the shelf below it. */
   grid?: { cols: number; rows: number } | null;
 };
@@ -211,6 +212,10 @@ export default function Shelves() {
   // another; it carries where the new place goes and a suggested name.
   const [editPlace, setEditPlace] = useState<LocationState | null>(null);
   const [newPlace, setNewPlace] = useState<NewPlace | null>(null);
+  // A whole bay of numbered shelves at once: where it goes, or undefined.
+  const [bayUnder, setBayUnder] = useState<string | null | undefined>(
+    undefined,
+  );
   const [editBin, setEditBin] = useState<BinState | null>(null);
   const [moveBin, setMoveBin] = useState<BinState | null>(null);
   const [fill, setFill] = useState<{
@@ -431,11 +436,18 @@ export default function Shelves() {
               with the "+" next to them. */}
           <Text c="dimmed">
             {undrawn.length === 0
-              ? "No shelves yet. Add the first place a box can go."
-              : "Not on a wall yet. Put shelves inside a bay to draw them as a wall."}
-            {unlocked &&
-              " A whole bay of numbered shelves is quickest from Admin › Places."}
+              ? "No shelves yet. Start with a bay of numbered shelves, or add a single place."
+              : "Not on a wall yet. A bay of shelves draws as a wall."}
           </Text>
+          <Button
+            size="sm"
+            radius="xl"
+            variant="light"
+            leftSection={<IconPlus size={18} />}
+            onClick={() => setBayUnder(null)}
+          >
+            Add a bay of shelves
+          </Button>
           <div
             style={{ overflowX: "auto", paddingBottom: 8, maxWidth: "100%" }}
           >
@@ -566,13 +578,7 @@ export default function Shelves() {
               <AddTile
                 label={`Add a bay to ${root.name}`}
                 height={UNIT}
-                onClick={() =>
-                  actions.addPlace({
-                    parentId: root.id,
-                    kind: "bay",
-                    name: nextShelfName(bays.map((b) => b.name)),
-                  })
-                }
+                onClick={() => setBayUnder(root.id)}
               >
                 Bay
               </AddTile>
@@ -645,6 +651,25 @@ export default function Shelves() {
         opened={editPlace !== null}
         onClose={() => setEditPlace(null)}
       />
+      {/* Mounted only while open, so each bay starts from a clean form. */}
+      {bayUnder !== undefined && (
+        <ResponsiveSheet
+          opened
+          onClose={() => setBayUnder(undefined)}
+          title="New bay of shelves"
+          dismissLabel="Cancel"
+        >
+          <BayBuilder
+            locations={[...byId.values()].sort(
+              (a, b) => a.sortOrder - b.sortOrder,
+            )}
+            byId={byId}
+            defaultParentId={bayUnder}
+            inSheet
+            onClose={() => setBayUnder(undefined)}
+          />
+        </ResponsiveSheet>
+      )}
       <PlaceEditSheet
         place={null}
         defaultParentId={newPlace?.parentId ?? null}
