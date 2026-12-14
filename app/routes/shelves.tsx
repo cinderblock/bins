@@ -32,7 +32,7 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useDocumentTitle } from "@mantine/hooks";
+import { useDocumentTitle, useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { planKind } from "@shared/floorplan";
 import { locationLabel, locationPath } from "@shared/locations";
@@ -72,6 +72,7 @@ import {
 } from "~/lib/places";
 import { SizeIcon } from "~/lib/sizeIcons";
 import {
+  DESKTOP_MEDIA,
   HOVER_ACTIONS,
   HOVER_ONLY,
   HOVER_PARENT,
@@ -236,6 +237,15 @@ export default function Shelves() {
   function open(bin: BinState) {
     navigate(boxPath(bin, numbersInternal));
   }
+
+  // With a mouse, a box cell opens the box and its move/edit icons appear on
+  // hover. A phone has no hover, so an admin's tap asks what to do instead —
+  // otherwise moving a box from the wall meant opening it first.
+  const desktop =
+    useMediaQuery(DESKTOP_MEDIA, false, { getInitialValueInEffect: false }) ??
+    false;
+  const [tapped, setTapped] = useState<BinState | null>(null);
+  const tapBox = unlocked && !desktop ? setTapped : open;
 
   const actions: WallActions = {
     unlocked,
@@ -461,7 +471,7 @@ export default function Shelves() {
                   sizeIcon={(bin) =>
                     bin.sizeId ? sizeById.get(bin.sizeId)?.icon : undefined
                   }
-                  onOpen={open}
+                  onOpen={tapBox}
                   actions={actions}
                 />
               ))}
@@ -545,7 +555,7 @@ export default function Shelves() {
                             ? sizeById.get(bin.sizeId)?.icon
                             : undefined
                         }
-                        onOpen={open}
+                        onOpen={tapBox}
                         actions={actions}
                       />
                     ))
@@ -679,6 +689,42 @@ export default function Shelves() {
         opened={newPlace !== null}
         onClose={() => setNewPlace(null)}
       />
+      {tapped && (
+        <ResponsiveSheet
+          opened
+          onClose={() => setTapped(null)}
+          title={boxTitle(tapped, numbersInternal)}
+          dismissLabel="Cancel"
+        >
+          <Stack gap="xs">
+            <Button size="lg" onClick={() => open(tapped)}>
+              Open box
+            </Button>
+            <Button
+              size="lg"
+              variant="light"
+              leftSection={<IconMapPin size={18} />}
+              onClick={() => {
+                setMoveBin(tapped);
+                setTapped(null);
+              }}
+            >
+              Move box
+            </Button>
+            <Button
+              size="lg"
+              variant="light"
+              leftSection={<IconPencil size={18} />}
+              onClick={() => {
+                setEditBin(tapped);
+                setTapped(null);
+              }}
+            >
+              Edit box
+            </Button>
+          </Stack>
+        </ResponsiveSheet>
+      )}
       {editBin && (
         <BoxQuickEdit bin={editBin} onClose={() => setEditBin(null)} />
       )}
