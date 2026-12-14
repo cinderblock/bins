@@ -704,7 +704,10 @@ export default function Admin() {
                               color="green"
                               variant="light"
                               size="sm"
-                              style={{ flexShrink: 0, overflow: "visible" }}
+                              styles={{
+                                root: { flexShrink: 0, overflow: "visible" },
+                                label: { overflow: "visible" },
+                              }}
                             >
                               latest
                             </Badge>

@@ -41,6 +41,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { CardGrid } from "~/components/CardGrid";
+import { useAdminPassword } from "~/lib/admin";
 import { PlaceEditSheet } from "~/components/PlaceEditSheet";
 import { ReportSettings } from "~/components/ReportSettings";
 import { archiveLabel, archiveLocation, upsertLabel } from "~/lib/actions";
@@ -92,6 +93,7 @@ export default function Settings() {
     [],
     undefined,
   );
+  const unlocked = typeof useAdminPassword() === "string";
   const pendingOps = useLiveQuery(() => db.pendingOps.count(), [], 0);
   const pendingBlobs = useLiveQuery(
     () => db.blobs.where("status").equals("pending").count(),
@@ -271,6 +273,27 @@ export default function Settings() {
     setNewLabelColor(null);
   }
 
+  // Admins came here for it (the tab bar has no Admin), so once unlocked
+  // it leads; for everyone else it stays at the end.
+  const adminCard = (
+    <Paper p="md" radius="lg" withBorder>
+      <Stack gap="xs">
+        <Text fw={600}>Administration</Text>
+        <Text size="xs" c="dimmed">
+          Landing page text, importing pre-printed stickers, device revocation.
+          Needs the group's admin password.
+        </Text>
+        <Button
+          variant="default"
+          leftSection={<IconShieldLock size={16} />}
+          onClick={() => navigate("/admin")}
+        >
+          Open admin
+        </Button>
+      </Stack>
+    </Paper>
+  );
+
   return (
     <Stack
       p="md"
@@ -316,6 +339,7 @@ export default function Settings() {
           sections are independent, so there is no reason to make anyone
           scroll past nine of them to reach the tenth. */}
       <CardGrid>
+        {unlocked && adminCard}
         <Paper p="md" radius="lg" withBorder>
           <Stack gap="sm">
             <Text fw={600}>{identity?.groupName}</Text>
@@ -354,7 +378,7 @@ export default function Settings() {
           <Stack gap="xs">
             <Text fw={600}>Places</Text>
             <Text size="xs" c="dimmed">
-              The quick options in the location picker.
+              Every place a box can be. Shelves draws them.
             </Text>
             {(showArchivedPlaces ? sortedPlaces : places).map((place) => (
               <Group
@@ -763,22 +787,7 @@ export default function Settings() {
 
         <ReportSettings />
 
-        <Paper p="md" radius="lg" withBorder>
-          <Stack gap="xs">
-            <Text fw={600}>Administration</Text>
-            <Text size="xs" c="dimmed">
-              Landing page text, importing pre-printed stickers, device
-              revocation. Needs the group's admin password.
-            </Text>
-            <Button
-              variant="default"
-              leftSection={<IconShieldLock size={16} />}
-              onClick={() => navigate("/admin")}
-            >
-              Open admin
-            </Button>
-          </Stack>
-        </Paper>
+        {!unlocked && adminCard}
 
         {!isStandalone() && (
           <Paper p="md" radius="lg" withBorder>

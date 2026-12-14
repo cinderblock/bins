@@ -23,11 +23,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import { locationLabel } from "@shared/locations";
 import type { BinState, LocationState } from "@shared/reducer";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconPlus,
-} from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { InlineCreate } from "~/components/InlineCreate";
 import { ResponsiveSheet } from "~/components/ResponsiveSheet";
@@ -170,7 +166,7 @@ export function LocationSheet({
             // with nothing in it is an answer — plus a "+" to make the
             // first place inside it ("Warehouse" → "Area 3").
             container={hasChildren(byId, child.id)}
-            onDrill={() => setAt(child.id)}
+            onDrill={hasChildren(byId, child.id) ? () => setAt(child.id) : null}
           />
         ))}
 
@@ -205,31 +201,38 @@ export function LocationSheet({
           />
         </Group>
 
-        <Text size="sm" fw={500} mt="xs">
-          Not on a shelf?
-        </Text>
-        <Group gap="xs">
-          <TextInput
-            aria-label="A one-off spot"
-            placeholder="e.g. on the desk"
-            value={freeform}
-            onChange={(e) => setFreeform(e.currentTarget.value)}
-            size="lg"
-            style={{ flex: 1 }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && freeform.trim())
-                void place({ name: freeform.trim() });
-            }}
-          />
-          <Button
-            size="lg"
-            variant="default"
-            disabled={!freeform.trim()}
-            onClick={() => void place({ name: freeform.trim() })}
-          >
-            Set
-          </Button>
-        </Group>
+        {/* A spot typed here replaces the place entirely, so it is offered
+            at the top level only — inside "Aisle 1 › D" it read as a spot
+            within D. */}
+        {!at && (
+          <>
+            <Text size="sm" fw={500} mt="xs">
+              Not on a shelf?
+            </Text>
+            <Group gap="xs">
+              <TextInput
+                aria-label="A one-off spot"
+                placeholder="e.g. on the desk"
+                value={freeform}
+                onChange={(e) => setFreeform(e.currentTarget.value)}
+                size="lg"
+                style={{ flex: 1 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && freeform.trim())
+                    void place({ name: freeform.trim() });
+                }}
+              />
+              <Button
+                size="lg"
+                variant="default"
+                disabled={!freeform.trim()}
+                onClick={() => void place({ name: freeform.trim() })}
+              >
+                Set
+              </Button>
+            </Group>
+          </>
+        )}
         {hasCurrent && (
           <Button
             size="sm"
@@ -395,7 +398,10 @@ function PlaceRow({
     <Group gap="xs" wrap="nowrap">
       <Button
         size="lg"
-        variant={current && !bin.slot ? "filled" : "light"}
+        // "Here (…)" is the one tinted row; a place to file into looks like
+        // its siblings, so nothing reads as already chosen.
+        variant={current && !bin.slot ? "filled" : label ? "light" : "default"}
+        justify={label ? undefined : "space-between"}
         style={{ flex: 1 }}
         onClick={() =>
           onPick({ locationId: place.id, slot: null, label: place.name })
@@ -410,17 +416,6 @@ function PlaceRow({
       >
         {label ?? place.name}
       </Button>
-      {onDrill && !grid && (
-        <ActionIcon
-          variant="default"
-          size={50}
-          radius="md"
-          onClick={onDrill}
-          aria-label={`Add a place inside ${place.name}`}
-        >
-          <IconPlus size={20} />
-        </ActionIcon>
-      )}
     </Group>
   );
 }

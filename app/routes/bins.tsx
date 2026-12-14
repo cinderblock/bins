@@ -108,9 +108,9 @@ export default function Bins() {
   const sizeById = new Map(sizes.map((s) => [s.id, s]));
   const placeById = usePlaceMap();
 
-  // Search-intent entries (the Search tab, the /search redirect) land with
-  // this state so the keyboard pops immediately — on every arrival, so the
-  // Search tab still focuses the field when this list is already open.
+  // Search-intent entries (the /search redirect, the scanner's "Browse &
+  // search") land with this state so the keyboard pops immediately — on
+  // every arrival, even when this list is already open.
   // Desk mode: a wide screen gets list + detail side by side, so checking a
   // shelf doesn't mean navigating in and out of every box and losing your
   // place. Phones and narrow windows keep the plain list.

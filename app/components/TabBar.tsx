@@ -13,7 +13,6 @@ import {
   IconBoxMultiple,
   IconLayoutGrid,
   IconQrcode,
-  IconSearch,
   IconSettings,
 } from "@tabler/icons-react";
 import type { ComponentType } from "react";
@@ -40,10 +39,9 @@ export function showsTabBar(pathname: string): boolean {
 }
 
 type Tab = {
-  key: HomeSurface | "search" | "settings";
+  key: HomeSurface | "settings";
   label: string;
   to: string;
-  state?: { focusSearch: true };
   Icon: ComponentType<{ size?: number; stroke?: number }>;
 };
 
@@ -51,31 +49,15 @@ const TABS: Tab[] = [
   { key: "scan", label: "Scan", to: "/scan", Icon: IconQrcode },
   { key: "bins", label: "Boxes", to: "/bins", Icon: IconBoxMultiple },
   { key: "shelves", label: "Shelves", to: "/shelves", Icon: IconLayoutGrid },
-  // The box list with its search field focused: search IS that list,
-  // filtered, so it is a way in rather than a page of its own.
-  {
-    key: "search",
-    label: "Search",
-    to: "/bins",
-    state: { focusSearch: true },
-    Icon: IconSearch,
-  },
+  // No Search tab: search is the box list's own field, at its top, and a
+  // tab opening the same screen read as a duplicate of Boxes.
   { key: "settings", label: "Settings", to: "/settings", Icon: IconSettings },
 ];
 
 export function TabBar() {
-  const { pathname, state } = useLocation();
+  const { pathname } = useLocation();
   const home = useHomeSurface();
-  // The box list reached through Search lights Search, not Boxes.
-  const searching = Boolean(
-    (state as { focusSearch?: boolean } | null)?.focusSearch,
-  );
-  const current =
-    pathname === "/"
-      ? home
-      : searching && pathname === "/bins"
-        ? "search"
-        : pathname.slice(1);
+  const current = pathname === "/" ? home : pathname.slice(1);
 
   return (
     <nav
@@ -100,14 +82,13 @@ export function TabBar() {
           margin: "0 auto",
         }}
       >
-        {TABS.map(({ key, label, to, state, Icon }) => {
+        {TABS.map(({ key, label, to, Icon }) => {
           const active = key === current;
           return (
             <UnstyledButton
               key={key}
               component={Link}
               to={to}
-              state={state}
               aria-current={active ? "page" : undefined}
               style={{
                 display: "flex",
