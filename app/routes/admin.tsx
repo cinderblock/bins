@@ -700,8 +700,13 @@ export default function Admin() {
                               old build · {shortBuild(device.buildSha)}
                             </Badge>
                           ) : (
-                            <Badge color="green" variant="light" size="sm">
-                              current
+                            <Badge
+                              color="green"
+                              variant="light"
+                              size="sm"
+                              style={{ flexShrink: 0, overflow: "visible" }}
+                            >
+                              latest
                             </Badge>
                           )}
                         </Table.Td>

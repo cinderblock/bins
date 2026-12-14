@@ -592,7 +592,7 @@ export default function Settings() {
           <Stack gap="xs">
             <Text fw={600}>Sync</Text>
             <Text size="sm" c="dimmed">
-              {pendingOps} ops and {pendingBlobs} photos waiting to upload.
+              {pendingOps} changes and {pendingBlobs} photos waiting to upload.
               {storage && ` ${storage}.`}
             </Text>
             {storageFull !== null && storageFull > 0.85 && (
@@ -659,8 +659,8 @@ export default function Settings() {
               <Text size="xs" c="dimmed">
                 Share this link to sign in another phone or laptop — it opens
                 the join page with the group code filled in, so they just add
-                their name. The code rides the link's #fragment and never
-                reaches the server.
+                their name. The code stays in the link and is never sent to the
+                server.
               </Text>
               {typeof cachedCode === "string" ? (
                 <>

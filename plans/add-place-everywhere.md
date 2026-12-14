@@ -20,6 +20,10 @@ shelf: the Shelves page's "Add a place" disappears once one place exists.
   (location sheet, move sheet, Settings › Places); only the shelf wall hid
   it behind admin. The wall's pencils (edit existing) stay admin-only.
 
+- **All eight review buckets A–H approved** (operator, 2026-12-13: "i like
+  them all. make UX better!"). F included: the report tab defaults to off,
+  reversing the 2026-11-01 default; shake and Settings › Report stay.
+
 ## Inventory: where someone looks, and what's there
 
 | Surface | Before | After |
@@ -43,8 +47,10 @@ shelf: the Shelves page's "Add a place" disappears once one place exists.
 4. [x] Box page location line tappable
 5. [x] Checks: typecheck, tests, headless WebKit walk-through with screenshots
 6. [x] Neon review (role design) of screenshots + flows; place items applied
-7. [ ] Operator decides the review buckets below  ← current
-8. [ ] Push, deploy (ask before the ops pin bump)
+7. [x] Operator decides the review buckets below: all approved
+8. [ ] Build A–H: H, E, F, G, D, C, A, B  ← current
+9. [ ] Neon re-review of the result
+10. [ ] Push, deploy (ask before the ops pin bump)
 
 ## Neon review (2026-12-13)
 

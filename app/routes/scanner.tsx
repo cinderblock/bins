@@ -558,7 +558,7 @@ export default function Scanner() {
             >
               Browse &amp; search instead
             </Button>
-            <Divider label="or type a bin number" labelPosition="center" />
+            <Divider label="or type a box number" labelPosition="center" />
             <ManualBinInput onSubmit={(target) => void onScan(target)} />
           </Stack>
         </Paper>
@@ -577,7 +577,7 @@ export default function Scanner() {
           }}
         >
           <Text ta="center" mb="xs">
-            Camera unavailable. Type a bin number instead:
+            Camera unavailable. Type a box number instead:
           </Text>
           <ManualBinInput onSubmit={(target) => void onScan(target)} />
         </Paper>

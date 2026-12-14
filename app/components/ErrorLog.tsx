@@ -127,6 +127,7 @@ export function ErrorLog({ adminPassword }: { adminPassword: string }) {
                 <Button
                   size="compact-xs"
                   variant="subtle"
+                  style={{ flexShrink: 0 }}
                   onClick={() => setExpanded(expanded === e.id ? null : e.id)}
                 >
                   {expanded === e.id ? "Hide" : "Stack"}

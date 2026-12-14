@@ -539,12 +539,31 @@ export default function BinPage() {
                 }}
               />
             </UnstyledButton>
-          ) : (
+          ) : bin.status === "deleted" || newFlow ? (
             <Paper p="xl" radius="lg" withBorder>
               <Text c="dimmed" ta="center">
-                No contents photo yet — open the box and take a top-down shot.
+                No contents photo yet.
               </Text>
             </Paper>
+          ) : (
+            // The empty card is the obvious thing to tap, so it does the
+            // obvious thing.
+            <UnstyledButton onClick={() => setCapture("contents_photo")}>
+              <Paper
+                p="xl"
+                radius="lg"
+                withBorder
+                style={{ borderStyle: "dashed" }}
+              >
+                <Stack gap={4} align="center">
+                  <IconCamera size={28} />
+                  <Text fw={600}>Take a contents photo</Text>
+                  <Text size="sm" c="dimmed" ta="center">
+                    Open the box and shoot straight down.
+                  </Text>
+                </Stack>
+              </Paper>
+            </UnstyledButton>
           )}
 
           {/* Photo strip */}
@@ -630,7 +649,7 @@ export default function BinPage() {
               styles={{ label: { flexDirection: "column", gap: 2 } }}
             >
               <IconCamera size={20} />
-              <Text size="xs">Contents</Text>
+              <Text size="xs">Photo</Text>
             </Button>
             <Button
               h={56}
