@@ -13,7 +13,7 @@
  * notification really came from this deployment. Treat it like the admin
  * password.
  */
-import webpush from "web-push";
+import * as webpush from "web-push";
 
 const { publicKey, privateKey } = webpush.generateVAPIDKeys();
 
