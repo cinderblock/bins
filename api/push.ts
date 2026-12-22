@@ -15,7 +15,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { z } from "zod";
 import { db, schema } from "../db/client.server";
 import { vapidKeys } from "./config";
