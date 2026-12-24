@@ -423,7 +423,7 @@ How to redo it (this took several false starts):
   focus traps — the composer is INLINE in the sheet for that reason, not a
   second modal.
 - **Don't put a worktree on the P: share.** `P:\Projects\WIP\personal` is
-  `\\uberfall.tsl\Cameron\...`; git refuses to operate there ("detected
+  `\\fileserver\share\...`; git refuses to operate there ("detected
   dubious ownership", different owner SID), `bun run format` rewrote line
   endings across all 105 files, `rm` on the SQLite test dir hit EACCES, and
   Vite never finished starting over UNC. Git commands DO work from the main

@@ -1611,12 +1611,12 @@ describe("open access", () => {
     await withOpenAccess({}, async () => {
       const refused = await call("POST", "/api/auth/join-open", {
         body: { displayName: "Phone", deviceId: crypto.randomUUID() },
-        xff: "2600:1700:459:8a1f::365",
+        xff: "2001:db8:459:8a1f::365",
       });
       expect(refused.status).toBe(403);
       const vouched = await call("POST", "/api/auth/join-open", {
         body: { displayName: "Phone", deviceId: crypto.randomUUID() },
-        xff: "2600:1700:459:8a1f::365",
+        xff: "2001:db8:459:8a1f::365",
         headers: { "X-Bins-Perimeter": "lan" },
       });
       expect(vouched.status).toBe(200);
@@ -2543,14 +2543,14 @@ describe("remote access", () => {
       // The same device on the LAN is untouched — by address...
       const byAddress = await call("GET", "/api/sync/pull?since=0", {
         token: tokenA,
-        xff: "10.255.15.240",
+        xff: "10.20.15.240",
       });
       expect(byAddress.status).toBe(200);
       // ...or by the proxy's word, which is how a phone on a dual-stack LAN
       // arrives (a global IPv6 the address test cannot place).
       const vouched = await call("GET", "/api/sync/pull?since=0", {
         token: tokenA,
-        xff: "2600:1700:459:8a1f::365",
+        xff: "2001:db8:459:8a1f::365",
         headers: { "X-Bins-Perimeter": "lan" },
       });
       expect(vouched.status).toBe(200);

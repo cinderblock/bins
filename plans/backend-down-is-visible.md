@@ -49,7 +49,7 @@ build; a test can.
 - **The banner shows with ZERO pending changes.** This is the core of the
   complaint. The old banner only appeared when there was unsynced work, so an
   idle device watching a dead server showed nothing at all.
-- **Offline-first stays.** Firefly's deployment (Burning Man) depends on it.
+- **Offline-first stays.** The Burning Man deployment depends on it.
   What changes is honesty about the state, not the capability.
 - **Server-only actions stay VISIBLE but disabled**, and say why. A control
   that vanishes teaches people the app is broken in some unspecified way; one

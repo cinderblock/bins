@@ -219,7 +219,7 @@ api/ai/
 
 ## Deployed
 
-**2026-09-21 — live on the TSL warehouse instance** (`bins-tsl` on steamboat,
+**2026-09-21 — live on the TSL warehouse instance** (`bins-tsl` on the warehouse server,
 `store.tomsawyerlabs.com`). bins `888eaeb` → image digest
 `sha256:038524b1…`, ops `7bc716f`. Rollback is reverting that pin.
 
@@ -318,11 +318,11 @@ stay on Gemini. That is a property of the model, not a preference.
 
 ## Deployed — the classifier, 2026-09-21
 
-Live on `bins-tsl` (steamboat, `store.tomsawyerlabs.com`). bins `aadee8b` →
+Live on `bins-tsl` (the warehouse server, `store.tomsawyerlabs.com`). bins `aadee8b` →
 digest `sha256:537a46d0…`, ops `55c18e8`. Rollback is reverting that pin.
 
 `STEAMBOAT_TYPESAFE_AI_API_KEY` set as a GitHub environment secret on
-`cinderblock/ops` (env `steamboat`); `env.json` declares
+`cinderblock/ops` (env for the warehouse server); `env.json` declares
 `TYPESAFE_AI_API_KEY` with a `""` default so an unset secret leaves the three
 features off rather than breaking the deploy. Spend rides the existing
 `AI_BUDGET_USD: '10'`.
