@@ -342,8 +342,8 @@ capability for now** — build for TSL, flip Math Camp on later once it's proven
 ### As built (foundation, 2026-08-03)
 
 `api/labels/spec.ts` + `api/labels/render.ts`, 7 tests in `render.test.ts`.
-satori 0.29 + sharp, font from `@fontsource/inter` (`.woff`, since satori
-takes ttf/otf/woff but NOT woff2).
+satori + sharp, font from `@fontsource/inter` (`.woff2`: version 6 ships no
+`.woff`, and satori has read woff2 since at least 0.67).
 
 Verified by rendering and looking at the output — which is the point of the
 approach, and was impossible with the canvas route.

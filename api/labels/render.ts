@@ -48,8 +48,8 @@ function fonts(): { regular: Buffer; bold: Buffer } {
     .resolve("@fontsource/inter/package.json")
     .replace(/package\.json$/, "files");
   fontCache = {
-    regular: readFileSync(`${dir}/inter-latin-400-normal.woff`),
-    bold: readFileSync(`${dir}/inter-latin-700-normal.woff`),
+    regular: readFileSync(`${dir}/inter-latin-400-normal.woff2`),
+    bold: readFileSync(`${dir}/inter-latin-700-normal.woff2`),
   };
   return fontCache;
 }
