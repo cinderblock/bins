@@ -21,7 +21,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.0",
+    "@fontsource/inter": "^6.0.0",
     "@mantine/core": "^9.0.0",
     "@mantine/hooks": "^9.0.0",
     "@mantine/notifications": "^9.0.0",
